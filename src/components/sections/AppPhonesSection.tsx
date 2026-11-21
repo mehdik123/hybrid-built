@@ -180,7 +180,7 @@ const AppPhonesSection = () => {
               >
                 <div className="absolute top-1.5 left-1/2 -translate-x-1/2 h-2 w-10 rounded-full bg-black/90 z-20" />
                 <img
-                  src={screen.src}
+                  src={`${screen.src}?v=3`}
                   alt={screen.label[lang]}
                   className="absolute inset-0 h-full w-full object-cover object-top pointer-events-none"
                   loading="eager"
