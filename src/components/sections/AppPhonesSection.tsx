@@ -10,6 +10,7 @@ const SCREENS = [
   { src: ASSETS.appCardio, label: { en: "Cardio", ar: "كارديو", fr: "Cardio" } },
   { src: ASSETS.appNutrition, label: { en: "Nutrition", ar: "تغذية", fr: "Nutrition" } },
   { src: ASSETS.appWeight, label: { en: "Weight", ar: "الوزن", fr: "Poids" } },
+  { src: ASSETS.appPhotos, label: { en: "Photos", ar: "الصور", fr: "Photos" } },
 ] as const;
 
 const copy = {
@@ -46,26 +47,26 @@ const AppPhonesSection = () => {
     const softMotion = prefersReducedMotion();
 
     const ctx = gsap.context(() => {
-      const getTravel = () => {
-        const overflow = track.scrollWidth - window.innerWidth;
-        return Math.max(overflow + 48, 1);
-      };
+      // Pin stage is forced dir=ltr, so scrollWidth is stable in Arabic too.
+      // Do not use getBoundingClientRect here — it shrinks while x is transforming.
+      const getTravel = () => Math.max(track.scrollWidth - window.innerWidth + 24, 1);
 
-      gsap.set(track, { x: 0, force3D: true });
+      gsap.set(track, { x: 0, force3D: true, clearProps: "" });
 
-      // Pin only the phones stage so the full phone frame fits in view.
-      // Keep carousel order LTR in every language so labels always match images
-      // (page dir=rtl was reversing tabs/track independently before).
       const st = ScrollTrigger.create({
         trigger: pin,
         start: "top top",
-        end: () => `+=${Math.max(getTravel() * 1.15, window.innerHeight * 1.35)}`,
+        end: () => `+=${Math.max(getTravel() * 1.1, window.innerHeight * 1.2)}`,
         pin: true,
         scrub: softMotion ? 0.2 : 0.65,
         anticipatePin: 1,
         invalidateOnRefresh: true,
+        onRefresh: () => {
+          gsap.set(track, { x: 0, force3D: true });
+        },
         onUpdate: (self) => {
           const travel = getTravel();
+          // Always scrub leftward in physical pixels — track is forced LTR.
           gsap.set(track, { x: -travel * self.progress, force3D: true });
 
           const idx = Math.min(
@@ -91,8 +92,8 @@ const AppPhonesSection = () => {
       window.addEventListener("load", refresh);
       const imgs = Array.from(track.querySelectorAll("img"));
       imgs.forEach((img) => img.addEventListener("load", refresh));
-      const t1 = window.setTimeout(refresh, 100);
-      const t2 = window.setTimeout(refresh, 600);
+      const t1 = window.setTimeout(refresh, 120);
+      const t2 = window.setTimeout(refresh, 700);
 
       return () => {
         window.removeEventListener("load", refresh);
@@ -139,12 +140,14 @@ const AppPhonesSection = () => {
         </div>
       </div>
 
-      <div ref={pinRef} className="relative bg-ink">
+      {/*
+        Force LTR on the whole pinned stage. Page dir=rtl otherwise flips flex
+        geometry and leaves a large empty gap while the phones scrub.
+      */}
+      <div ref={pinRef} className="relative bg-ink" dir="ltr">
         <div className="px-5 md:px-10 lg:px-14 pb-2">
           <div
             className={`flex flex-wrap gap-2 ${isRTL ? "justify-end" : "justify-start"}`}
-            // Keep button order identical to phone order (Home → Weight).
-            style={{ direction: "ltr" }}
           >
             {SCREENS.map((screen, i) => (
               <button
@@ -163,11 +166,11 @@ const AppPhonesSection = () => {
           </div>
         </div>
 
-        <div className="relative w-full overflow-hidden pt-3 pb-8 md:pb-12">
+        <div className="relative w-full overflow-hidden pt-3 pb-8 md:pb-12" dir="ltr">
           <div
             ref={trackRef}
-            className="flex items-end gap-4 md:gap-5 px-5 md:px-10"
-            style={{ width: "max-content", willChange: "transform", direction: "ltr" }}
+            className="flex flex-row items-end gap-4 md:gap-5 px-5 md:px-10"
+            style={{ width: "max-content", willChange: "transform" }}
           >
             {SCREENS.map((screen) => (
               <figure
@@ -179,14 +182,13 @@ const AppPhonesSection = () => {
               >
                 <div className="absolute top-1.5 left-1/2 -translate-x-1/2 h-2 w-10 rounded-full bg-black/90 z-20" />
                 <img
-                  src={`${screen.src}?v=3`}
+                  src={`${screen.src}?v=4`}
                   alt={screen.label[lang]}
                   className="absolute inset-0 h-full w-full object-cover object-top pointer-events-none"
                   loading="eager"
                   decoding="async"
                   draggable={false}
                 />
-                {/* Soft brand veil — harder to lift a clean screenshot */}
                 <div
                   className="absolute inset-0 z-10 pointer-events-none mix-blend-soft-light opacity-40"
                   style={{
@@ -200,7 +202,7 @@ const AppPhonesSection = () => {
                 </figcaption>
               </figure>
             ))}
-            <div className="shrink-0 w-[28vw] md:w-[32vw]" aria-hidden />
+            <div className="shrink-0 w-[20vw] md:w-[24vw]" aria-hidden />
           </div>
         </div>
       </div>
