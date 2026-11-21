@@ -387,7 +387,7 @@ const rawLanding = {
           ar: "برنامج Hybrid لمدة 8 سيمانات، مع meal plans و tracker. كتخلص عليه مرة وحدة وكيبقى عندك.",
           fr: "Corps aesthetic: musculation + calisthenics. Semaine par semaine dans l’app, avec progressive overload automatique.",
         },
-        price: { en: "$24 / 240 MAD", ar: "$24 / 240 درهم", fr: "24 $ / 240 MAD" },
+        price: { en: "$24 / 240 درهم", ar: "$24 / 240 درهم", fr: "$24 / 240 درهم" },
         compareAt: { en: "$34", ar: "$34", fr: "34 $" },
         priceNote: {
           en: "One-time purchase",
