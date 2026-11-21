@@ -123,7 +123,7 @@ const HybridBuild = () => {
                 data-hb
                 className={`flex flex-wrap items-center gap-4 mb-2 ${isRTL ? "flex-row-reverse" : ""}`}
               >
-                <span className="mega-type text-white text-3xl md:text-4xl">
+                <span className="mega-type text-white text-2xl md:text-3xl leading-tight">
                   {hybrid.price[language]}
                 </span>
                 {hybrid.compareAt[language] && (

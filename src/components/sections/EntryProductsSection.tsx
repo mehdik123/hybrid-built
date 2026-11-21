@@ -102,7 +102,7 @@ const EntryProductsSection = () => {
                   </p>
 
                   <div className={`mb-3 flex items-baseline gap-3 ${isRTL ? "flex-row-reverse" : ""}`}>
-                    <span className="font-display text-3xl text-white">{blueprint.price[language]}</span>
+                    <span className="font-display text-xl md:text-2xl text-white leading-tight">{blueprint.price[language]}</span>
                     <span className="font-editorial text-base text-white/45 line-through">
                       {blueprint.compareAt[language]}
                     </span>
