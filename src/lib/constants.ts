@@ -54,7 +54,6 @@ export const ASSETS = {
   appTrain: "/app-train.jpg",
   appCardio: "/app-cardio.jpg",
   appNutrition: "/app-nutrition.jpg",
-  appProgress: "/app-progress.jpg",
   appWeight: "/app-weight.jpg",
   appPhotos: "/app-photos.jpg",
   heroFallback: "/hero-fallback.jpg",
