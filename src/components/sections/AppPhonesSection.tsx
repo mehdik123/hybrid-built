@@ -7,6 +7,7 @@ import { getGsap, prefersReducedMotion } from "@/lib/gsap";
 const SCREENS = [
   { src: ASSETS.appHome, label: { en: "Home", ar: "الرئيسية", fr: "Accueil" } },
   { src: ASSETS.appTrain, label: { en: "Train", ar: "تدريب", fr: "Train" } },
+  { src: ASSETS.appWarmup, label: { en: "Warm-up", ar: "إحماء", fr: "Échauffement" } },
   { src: ASSETS.appCardio, label: { en: "Cardio", ar: "كارديو", fr: "Cardio" } },
   { src: ASSETS.appNutrition, label: { en: "Nutrition", ar: "تغذية", fr: "Nutrition" } },
   { src: ASSETS.appWeight, label: { en: "Weight", ar: "الوزن", fr: "Poids" } },
@@ -82,8 +83,11 @@ const AppPhonesSection = () => {
             const c = r.left + r.width / 2;
             const t = Math.min(1, Math.abs(c - center) / (window.innerWidth * 0.4));
             const focus = 1 - t;
-            phone.style.opacity = String(0.5 + focus * 0.5);
-            phone.style.transform = `scale(${(0.92 + focus * 0.08).toFixed(3)})`;
+            phone.style.opacity = String(0.55 + focus * 0.45);
+            const inner = phone.querySelector<HTMLElement>("[data-phone-inner]");
+            if (inner) {
+              inner.style.transform = `scale(${(0.94 + focus * 0.06).toFixed(3)})`;
+            }
           });
         },
       });
@@ -172,34 +176,44 @@ const AppPhonesSection = () => {
             className="flex flex-row items-end gap-4 md:gap-5 px-5 md:px-10"
             style={{ width: "max-content", willChange: "transform" }}
           >
-            {SCREENS.map((screen) => (
+            {SCREENS.map((screen, i) => (
               <figure
                 key={screen.src}
                 data-phone
-                className="relative shrink-0 h-[min(68vh,560px)] aspect-[9/19] border border-white/20 bg-black overflow-hidden shadow-2xl shadow-black/50 origin-center select-none"
-                style={{ opacity: 0.85, transform: "scale(1)" }}
+                className="phone-float relative shrink-0 h-[min(56vh,460px)] aspect-[9/19] select-none"
+                style={{
+                  opacity: 0.85,
+                  ["--float-delay" as string]: `${(i % 3) * 0.45}s`,
+                  ["--float-duration" as string]: `${5.2 + (i % 3) * 0.55}s`,
+                }}
                 onContextMenu={(e) => e.preventDefault()}
               >
-                <div className="absolute top-1.5 left-1/2 -translate-x-1/2 h-2 w-10 rounded-full bg-black/90 z-20" />
-                <img
-                  src={`${screen.src}?v=4`}
-                  alt={screen.label[lang]}
-                  className="absolute inset-0 h-full w-full object-cover object-top pointer-events-none"
-                  loading="eager"
-                  decoding="async"
-                  draggable={false}
-                />
                 <div
-                  className="absolute inset-0 z-10 pointer-events-none mix-blend-soft-light opacity-40"
-                  style={{
-                    background:
-                      "radial-gradient(ellipse at 30% 20%, rgba(220,38,38,0.18), transparent 45%), linear-gradient(160deg, rgba(0,0,0,0.05), rgba(0,0,0,0.25))",
-                  }}
-                />
-                <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/95 via-black/50 to-transparent pointer-events-none z-10" />
-                <figcaption className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 font-editorial text-[9px] uppercase tracking-[0.16em] text-white/90">
-                  {screen.label[lang]}
-                </figcaption>
+                  data-phone-inner
+                  className="relative h-full w-full origin-center overflow-hidden border border-white/20 bg-black shadow-2xl shadow-black/50"
+                  style={{ transform: "scale(1)" }}
+                >
+                  <div className="absolute top-1.5 left-1/2 -translate-x-1/2 h-2 w-10 rounded-full bg-black/90 z-20" />
+                  <img
+                    src={`${screen.src}?v=7`}
+                    alt={screen.label[lang]}
+                    className="absolute inset-0 h-full w-full object-cover object-top pointer-events-none"
+                    loading="eager"
+                    decoding="async"
+                    draggable={false}
+                  />
+                  <div
+                    className="absolute inset-0 z-10 pointer-events-none mix-blend-soft-light opacity-40"
+                    style={{
+                      background:
+                        "radial-gradient(ellipse at 30% 20%, rgba(220,38,38,0.18), transparent 45%), linear-gradient(160deg, rgba(0,0,0,0.05), rgba(0,0,0,0.25))",
+                    }}
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/95 via-black/50 to-transparent pointer-events-none z-10" />
+                  <figcaption className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 font-editorial text-[9px] uppercase tracking-[0.16em] text-white/90">
+                    {screen.label[lang]}
+                  </figcaption>
+                </div>
               </figure>
             ))}
             <div className="shrink-0 w-[20vw] md:w-[24vw]" aria-hidden />

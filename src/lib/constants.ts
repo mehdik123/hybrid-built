@@ -52,10 +52,11 @@ export const ASSETS = {
   testimonialVideo: "/testimonial-video.mp4",
   appHome: "/app-home.jpg",
   appTrain: "/app-train.jpg",
+  appWarmup: "/app-warmup-v1.jpg",
   appCardio: "/app-cardio.jpg",
-  appNutrition: "/app-nutrition.jpg",
+  appNutrition: "/app-nutrition-v2.jpg",
   appWeight: "/app-weight.jpg",
-  appPhotos: "/app-photos.jpg",
+  appPhotos: "/app-photos-v4.jpg",
   heroFallback: "/hero-fallback.jpg",
   heroPlaceholderAlt: "/hero-placeholder-v2.jpg",
 } as const;
