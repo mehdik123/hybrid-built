@@ -143,7 +143,7 @@ const AppPhonesSection = () => {
         <div className="px-5 md:px-10 lg:px-14 pb-2">
           <div
             className={`flex flex-wrap gap-2 ${isRTL ? "justify-end" : "justify-start"}`}
-            // Keep button order identical to phone order (Home → Photos).
+            // Keep button order identical to phone order (Home → Weight).
             style={{ direction: "ltr" }}
           >
             {SCREENS.map((screen, i) => (
