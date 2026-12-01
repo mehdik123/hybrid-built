@@ -68,18 +68,19 @@ const ResultsSlider = () => {
     const loop = loopRef.current;
     const track = trackRef.current;
     if (!loop || !track) return;
+    // Direction is set via timeline.reversed (EN/FR L→R, AR R→L). Keep timeScale positive.
+    const speed = isMobile ? 0.4 : 0.55;
     if (inView) {
       track.style.willChange = "transform";
-      if (!reduced && !loop.paused()) return;
       if (!reduced) {
-        gsap.to(loop, { timeScale: isMobile ? 0.35 : isRTL ? -0.5 : 0.5, duration: 0.6 });
         loop.play();
+        gsap.to(loop, { timeScale: speed, duration: 0.6, overwrite: true });
       }
     } else {
       track.style.willChange = "auto";
       loop.pause();
     }
-  }, [inView, reduced, isMobile, isRTL]);
+  }, [inView, reduced, isMobile]);
 
   useEffect(() => {
     registerGsap();
@@ -154,8 +155,9 @@ const ResultsSlider = () => {
     });
 
     let loopStarted = false;
-    const baseSpeed = mobile ? 0.35 : 0.5;
-    const signedSpeed = isRTL ? -baseSpeed : baseSpeed;
+    // Default loop moves R→L. Reverse for EN/FR so cards pass L→R; Arabic keeps R→L.
+    const baseSpeed = mobile ? 0.4 : 0.55;
+    const passLeftToRight = !isRTL;
 
     const scheduleResume = () => {
       if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
@@ -163,7 +165,7 @@ const ResultsSlider = () => {
         const loop = loopRef.current;
         if (!loop) return;
         loop.play();
-        gsap.to(loop, { timeScale: signedSpeed, duration: 0.6, overwrite: true });
+        gsap.to(loop, { timeScale: baseSpeed, duration: 0.6, overwrite: true });
       }, 2500);
     };
 
@@ -178,7 +180,7 @@ const ResultsSlider = () => {
         speed: baseSpeed,
         paused: false,
         repeat: -1,
-        reversed: isRTL,
+        reversed: passLeftToRight,
         paddingRight: gap,
         draggable: true,
         onChange: (_el, i) => {
@@ -194,11 +196,11 @@ const ResultsSlider = () => {
         onThrowComplete: scheduleResume,
       });
       loopRef.current = loop;
-      gsap.set(loop, { timeScale: signedSpeed });
+      gsap.set(loop, { timeScale: baseSpeed });
 
       const rampPause = () => gsap.to(loop, { timeScale: 0, duration: 0.6, overwrite: true });
       const rampPlay = () =>
-        gsap.to(loop, { timeScale: signedSpeed, duration: 0.6, overwrite: true });
+        gsap.to(loop, { timeScale: baseSpeed, duration: 0.6, overwrite: true });
       if (!mobile) {
         section.addEventListener("pointerenter", rampPause);
         section.addEventListener("pointerleave", rampPlay);
@@ -208,13 +210,13 @@ const ResultsSlider = () => {
         if (mobile) return;
         const velocity = getVelocity();
         if (Math.abs(velocity) < 0.4) return;
-        const boost = gsap.utils.clamp(-3, 3, velocity * 0.05) * (isRTL ? -1 : 1);
+        const boost = gsap.utils.clamp(0.2, 3, baseSpeed + Math.abs(velocity) * 0.05);
         gsap.to(loop, {
-          timeScale: boost || signedSpeed,
+          timeScale: boost,
           duration: 0.2,
           overwrite: true,
           onComplete: () => {
-            gsap.to(loop, { timeScale: signedSpeed, duration: 0.8, ease: "power2.out" });
+            gsap.to(loop, { timeScale: baseSpeed, duration: 0.8, ease: "power2.out" });
           },
         });
       };

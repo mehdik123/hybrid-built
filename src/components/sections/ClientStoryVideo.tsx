@@ -13,17 +13,93 @@ const playLabel = {
   ar: "شوف رأيهم",
 } as const;
 
+const VIDEO_SRC = ASSETS.testimonialVideo;
+
 const ClientStoryVideo = () => {
   const { language, isRTL } = useLanguage();
   const t = landing.proof.voice;
   const { lenis } = useSmoothScroll();
+  const sectionRef = useRef<HTMLElement>(null);
   const playBtnRef = useRef<HTMLButtonElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const warmRef = useRef<HTMLVideoElement>(null);
   const [open, setOpen] = useState(false);
+  const [buffering, setBuffering] = useState(false);
   const titleId = useId();
 
+  // Warm the MP4 as soon as the section is near the viewport (faststart → quick first frame)
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const warm = () => {
+      const warmEl = warmRef.current;
+      if (!warmEl) return;
+      if (!warmEl.src) {
+        warmEl.src = VIDEO_SRC;
+        warmEl.preload = "auto";
+        warmEl.load();
+      }
+      // Also hint the browser with a preload link once
+      if (!document.querySelector(`link[data-testimonial-preload]`)) {
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "video";
+        link.href = VIDEO_SRC;
+        link.setAttribute("data-testimonial-preload", "1");
+        document.head.appendChild(link);
+      }
+    };
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        warm();
+        io.disconnect();
+      },
+      { rootMargin: "500px 0px", threshold: 0 }
+    );
+    io.observe(section);
+
+    return () => io.disconnect();
+  }, []);
+
+  const playWhenReady = (video: HTMLVideoElement) => {
+    setBuffering(true);
+    const tryPlay = () => {
+      video.muted = false;
+      video.controls = true;
+      void video
+        .play()
+        .then(() => setBuffering(false))
+        .catch(() => setBuffering(false));
+    };
+
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      tryPlay();
+      return;
+    }
+
+    const onReady = () => {
+      video.removeEventListener("canplay", onReady);
+      video.removeEventListener("loadeddata", onReady);
+      tryPlay();
+    };
+    video.addEventListener("canplay", onReady);
+    video.addEventListener("loadeddata", onReady);
+    // Safety: stop spinner even if stalled
+    window.setTimeout(() => setBuffering(false), 8000);
+  };
+
   const openLightbox = () => {
+    // Kick download immediately on tap (before React paints the portal)
+    const warmEl = warmRef.current;
+    if (warmEl && !warmEl.src) {
+      warmEl.src = VIDEO_SRC;
+      warmEl.preload = "auto";
+      warmEl.load();
+    }
     setOpen(true);
   };
 
@@ -33,6 +109,7 @@ const ClientStoryVideo = () => {
       video.pause();
       if (video.ended) video.currentTime = 0;
     }
+    setBuffering(false);
     setOpen(false);
     requestAnimationFrame(() => playBtnRef.current?.focus());
   };
@@ -65,9 +142,13 @@ const ClientStoryVideo = () => {
     }
 
     if (video) {
-      video.muted = false;
-      video.controls = true;
-      void video.play().catch(() => undefined);
+      // Reuse warmed buffer when possible
+      if (!video.src || video.src !== new URL(VIDEO_SRC, window.location.href).href) {
+        video.src = VIDEO_SRC;
+      }
+      video.preload = "auto";
+      if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) video.load();
+      playWhenReady(video);
     }
 
     const focusables = () =>
@@ -98,7 +179,6 @@ const ClientStoryVideo = () => {
     };
 
     window.addEventListener("keydown", onKey);
-    // Focus close button for keyboard users
     modal?.querySelector<HTMLButtonElement>("[data-lightbox-close]")?.focus();
 
     return () => {
@@ -106,7 +186,6 @@ const ClientStoryVideo = () => {
       document.documentElement.style.overflow = prevOverflow;
       lenis?.start();
     };
-    // closeLightbox is stable enough for this effect's lifecycle
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, lenis]);
 
@@ -115,6 +194,14 @@ const ClientStoryVideo = () => {
       ref={playBtnRef}
       type="button"
       onClick={openLightbox}
+      onPointerEnter={() => {
+        const warmEl = warmRef.current;
+        if (warmEl && !warmEl.src) {
+          warmEl.src = VIDEO_SRC;
+          warmEl.preload = "auto";
+          warmEl.load();
+        }
+      }}
       className="group relative mx-auto block w-full overflow-hidden rounded-[16px] bg-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson max-md:h-auto max-md:max-w-full md:h-[min(78vh,720px)] md:max-w-[min(100%,calc(min(78vh,720px)*9/16))]"
       style={{ aspectRatio: "9 / 16" }}
       aria-label={playLabel[language]}
@@ -187,14 +274,17 @@ const ClientStoryVideo = () => {
               <video
                 ref={videoRef}
                 className="h-full w-full rounded-[12px] bg-ink object-contain"
-                poster={ASSETS.testimonialCover}
+                poster={ASSETS.testimonialCoverJpg}
                 playsInline
                 controls
-                preload="none"
-              >
-                <source src={ASSETS.testimonialVideoWebm} type="video/webm" />
-                <source src={ASSETS.testimonialVideo} type="video/mp4" />
-              </video>
+                preload="auto"
+                src={VIDEO_SRC}
+              />
+              {buffering ? (
+                <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center bg-ink/40">
+                  <span className="h-10 w-10 rounded-full border-2 border-paper/30 border-t-paper animate-spin" />
+                </div>
+              ) : null}
             </div>
           </div>,
           document.body
@@ -203,24 +293,30 @@ const ClientStoryVideo = () => {
 
   return (
     <section
+      ref={sectionRef}
       data-nav-theme="dark"
       className="surface-ink relative py-10 md:py-14 px-[clamp(1.25rem,4vw,3.5rem)]"
       id="video-testimonial"
     >
+      {/* Hidden warmer — starts buffering before the user taps play */}
+      <video
+        ref={warmRef}
+        className="pointer-events-none absolute h-0 w-0 opacity-0"
+        muted
+        playsInline
+        preload="none"
+        aria-hidden
+        tabIndex={-1}
+      />
+
       <div className="container-tight">
-        {/* Mobile: title above card */}
         <div className={cn("mb-6 md:hidden", isRTL && "text-right")}>
           <p className="eyebrow text-crimson-ui mb-3">{t.tag[language]}</p>
           <h2 className="text-display-xl text-paper">{t.title[language]}</h2>
           <p className="mt-3 text-body-l text-paper/75 max-w-md">{t.line[language]}</p>
         </div>
 
-        <div
-          className={cn(
-            "grid gap-8 lg:gap-14 items-center",
-            "md:grid-cols-2"
-          )}
-        >
+        <div className={cn("grid gap-8 lg:gap-14 items-center", "md:grid-cols-2")}>
           <div
             className={cn(
               "flex justify-center md:justify-start",
