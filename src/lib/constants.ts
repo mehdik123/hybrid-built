@@ -30,50 +30,50 @@ export const SITE_URL = "https://mehdikamel.com";
  */
 export const ASSETS = {
   logo: "/logo.png",
-  pathCoaching: "/about-me.jpg",
-  pathBlueprint: "/hero-placeholder.jpg",
+  pathCoaching: "/about-me-1280w.webp",
+  pathBlueprint: "/hero-placeholder-1280w.webp",
   pathFreeTool: "/testimonial-cover.jpg",
-  heroCoaching: "/hero-placeholder.jpg",
+  heroCoaching: "/hero-placeholder-1280w.webp",
   heroVideo: "/hero-bg.mp4",
   /** Hero video poster only (also in src/assets for bundling). */
-  heroPoster: "/hero-poster.jpg",
-  /** Pinned statement centre card */
-  statementPortrait: "/hero-placeholder.jpg",
+  heroPoster: "/hero-poster-1280w.webp",
+  /** Pinned statement centre card (pre-baked grayscale WebP) */
+  statementPortrait: "/hero-placeholder-gray.webp",
   /** Offer / how-it-works portrait */
-  offerPortrait: "/about-me.jpg",
+  offerPortrait: "/about-me-1280w.webp",
   /** Who I am story card */
-  storyPortrait: "/about-me.jpg",
+  storyPortrait: "/about-me-1280w.webp",
   /** Final CTA background */
-  finalCtaPortrait: "/hero-fallback.jpg",
-  identityPortrait: "/about-me.jpg",
+  finalCtaPortrait: "/hero-fallback-1280w.webp",
+  identityPortrait: "/about-me-1280w.webp",
   productsHero: "/testimonial-cover.jpg",
-  freeToolHero: "/hero-fallback.jpg",
-  gymPortrait: "/hero-placeholder.jpg",
-  doorwayPortrait: "/hero-placeholder-v2.jpg",
+  freeToolHero: "/hero-fallback-1280w.webp",
+  gymPortrait: "/hero-placeholder-1280w.webp",
+  doorwayPortrait: "/hero-placeholder-v2-1280w.webp",
   hybridCover: "/hybrid-training-cover.jpg",
   hybridCoverEn: "/hybrid-cover-en.jpg",
   hybridCoverDarija: "/hybrid-cover-darija.jpg",
   /** Client pair 11 (confirmed client). */
-  clientTransform11Before: "/transformation-11-before.png",
-  clientTransform11After: "/transformation-11-after.png",
+  clientTransform11Before: "/transformation-11-before.webp",
+  clientTransform11After: "/transformation-11-after.webp",
   /** Frame from testimonial-video at ~2s (client). Not Mehdi cover. */
   testimonialCover: "/testimonial-frame-2s.jpg",
   testimonialVideo: "/testimonial-video.mp4",
   testimonialVideoWebm: "/testimonial-video.webm",
-  appHome: "/app-home.jpg",
-  appTrain: "/app-train.jpg",
-  appWarmup: "/app-warmup-v1.jpg",
-  appCardio: "/app-cardio.jpg",
-  appNutrition: "/app-nutrition-v2.jpg",
-  appWeight: "/app-weight.jpg",
-  appPhotos: "/app-photos-v4.jpg",
+  appHome: "/app-home-640.webp",
+  appTrain: "/app-train-640.webp",
+  appWarmup: "/app-warmup-v1-640.webp",
+  appCardio: "/app-cardio-640.webp",
+  appNutrition: "/app-nutrition-v2-640.webp",
+  appWeight: "/app-weight-640.webp",
+  appPhotos: "/app-photos-v4-640.webp",
   hybridAppHome: "/hybrid-app-home.png",
   hybridAppWeek: "/hybrid-app-week.png",
   hybridAppSession: "/hybrid-app-session.png",
-  heroFallback: "/hero-fallback.jpg",
-  heroPlaceholderAlt: "/hero-placeholder-v2.jpg",
+  heroFallback: "/hero-fallback-1280w.webp",
+  heroPlaceholderAlt: "/hero-placeholder-v2-1280w.webp",
   /** @deprecated aliases kept for non-coaching pages */
-  aboutPortrait: "/hero-placeholder-v2.jpg",
+  aboutPortrait: "/hero-placeholder-v2-1280w.webp",
 } as const;
 
 /** App screens for the pinned statement grid (10 tiles around centre). */

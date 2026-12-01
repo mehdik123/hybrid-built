@@ -12,6 +12,7 @@ import {
   registerGsap,
 } from "@/lib/gsap";
 import SmartImage from "@/components/SmartImage";
+import { ASSETS } from "@/lib/constants";
 import { isolateLatin } from "@/lib/bidi";
 import { cn } from "@/lib/utils";
 
@@ -438,7 +439,7 @@ const StatementScene = () => {
             style={{ borderRadius: 16 }}
           >
             <SmartImage
-              src="/hero-placeholder-gray.webp"
+              src={ASSETS.statementPortrait}
               alt=""
               className="h-full w-full object-cover"
               width={800}
@@ -519,7 +520,7 @@ const StatementScene = () => {
             style={{ borderRadius: 16 }}
           >
             <SmartImage
-              src="/hero-placeholder-gray.webp"
+              src={ASSETS.statementPortrait}
               alt=""
               className="h-full w-full object-cover"
               width={800}

@@ -278,13 +278,10 @@ const AppPhonesSection = () => {
                         style={{ opacity: i === 0 ? 1 : 0 }}
                       >
                         <img
-                          src={screen.src.replace(/\.jpe?g$/i, "-640.webp")}
+                          src={screen.src}
                           alt={screen.label[lang]}
                           className="h-full w-full object-cover object-top"
                           draggable={false}
-                          onError={(e) => {
-                            e.currentTarget.src = `${screen.src}?v=7`;
-                          }}
                         />
                       </div>
                     ))}
