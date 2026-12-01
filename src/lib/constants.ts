@@ -53,7 +53,7 @@ export const ASSETS = {
   hybridCover: "/hybrid-training-cover.jpg",
   hybridCoverEn: "/hybrid-cover-en.jpg",
   hybridCoverDarija: "/hybrid-cover-darija.jpg",
-  /** Client pair 11 — not Mehdi (blurred face). Confirm with owner. */
+  /** Client pair 11 (confirmed client). */
   clientTransform11Before: "/transformation-11-before.png",
   clientTransform11After: "/transformation-11-after.png",
   /** Frame from testimonial-video at ~2s (client). Not Mehdi cover. */

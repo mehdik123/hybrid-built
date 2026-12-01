@@ -125,7 +125,7 @@ const HeroSection = ({ introReady = true }: HeroSectionProps) => {
       className="relative h-[100svh] min-h-[520px]"
     >
       <div
-        className="inset-frame absolute left-0 right-0 top-0 h-[calc(100svh-var(--inset-frame)*2)]"
+        className="inset-frame absolute left-0 right-0 top-0 h-[calc(100svh-var(--inset-frame)*2)] overflow-hidden"
         style={{ marginTop: "var(--inset-frame)" }}
       >
         <div ref={mediaRef} className="absolute inset-0 will-change-transform">

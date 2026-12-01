@@ -79,22 +79,22 @@ export const useNavChrome = (headerRef: RefObject<HTMLElement | null>) => {
       const sections = gsap.utils.toArray<HTMLElement>("[data-nav-theme]");
       sections.forEach((section) => {
         const next = (section.dataset.navTheme || "dark") as SurfaceTheme;
+        const apply = () => {
+          setTheme(next);
+          document.documentElement.dataset.surface = next === "red" ? "red" : next;
+        };
         const st = ScrollTrigger.create({
           trigger: section,
           start: "top 64",
           end: "bottom 64",
+          // onToggle covers pinned stages whose pin-spacer would otherwise hide theme
           onToggle: (self) => {
-            if (!self.isActive) return;
-            setTheme(next);
-            document.documentElement.dataset.surface = next === "red" ? "red" : next;
+            if (self.isActive) apply();
           },
-          onEnter: () => {
-            setTheme(next);
-            document.documentElement.dataset.surface = next === "red" ? "red" : next;
-          },
-          onEnterBack: () => {
-            setTheme(next);
-            document.documentElement.dataset.surface = next === "red" ? "red" : next;
+          onEnter: apply,
+          onEnterBack: apply,
+          onRefresh: (self) => {
+            if (self.isActive) apply();
           },
         });
         triggers.push(st);

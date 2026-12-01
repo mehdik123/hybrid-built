@@ -88,7 +88,16 @@ const StatNumber = ({
       <p className="font-display text-[clamp(40px,5vw,72px)] leading-none tracking-[0.02em]">
         <span ref={numRef}>0{suffix}</span>
       </p>
-      <p className="font-label text-[12px] font-medium uppercase tracking-[0.1em] text-paper/70 mt-3">
+      <p
+        className="mt-3 uppercase"
+        style={{
+          fontFamily: "var(--font-label)",
+          fontSize: 12,
+          fontWeight: 500,
+          letterSpacing: "0.1em",
+          color: "rgba(245, 240, 232, 0.7)",
+        }}
+      >
         {label[language]}
       </p>
     </div>

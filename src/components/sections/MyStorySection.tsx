@@ -31,7 +31,7 @@ const MyStorySection = () => {
 
     const tween = gsap.fromTo(
       name,
-      { yPercent: 40 },
+      { yPercent: 20 },
       {
         yPercent: 0,
         ease: "none",
@@ -53,15 +53,16 @@ const MyStorySection = () => {
     <section
       ref={rootRef}
       data-nav-theme="red"
-      className="surface-crimson relative overflow-hidden max-h-[100vh] pt-16 md:pt-20 pb-12 md:pb-16 px-[clamp(1.25rem,4vw,3.5rem)]"
+      className="surface-crimson relative overflow-hidden pt-16 md:pt-20 pb-[clamp(4.5rem,16vw,9rem)] px-[clamp(1.25rem,4vw,3.5rem)]"
     >
       <p
         ref={nameRef}
-        className="pointer-events-none absolute bottom-[-0.18em] left-0 right-0 text-center text-ink select-none z-0"
+        className="pointer-events-none absolute left-0 right-0 text-center text-ink select-none z-0"
         style={{
+          bottom: "-0.18em",
           fontFamily: "var(--font-display)",
           fontWeight: 900,
-          fontSize: "clamp(80px, 30vw, 320px)",
+          fontSize: "clamp(56px, 22vw, 220px)",
           lineHeight: 0.85,
           textTransform: "uppercase",
         }}
@@ -70,7 +71,7 @@ const MyStorySection = () => {
         MEHDI
       </p>
 
-      <div className="container-tight relative z-10 grid lg:grid-cols-2 gap-10 lg:gap-16 items-end">
+      <div className="container-tight relative z-[2] grid lg:grid-cols-2 gap-10 lg:gap-16 items-start lg:items-end">
         <div
           ref={portraitRef}
           className={cn(
@@ -89,7 +90,7 @@ const MyStorySection = () => {
 
         <div
           ref={copyRef}
-          className={cn("pb-4 lg:pb-8", isRTL ? "text-right lg:order-1" : "")}
+          className={cn("relative z-[2] pb-8 lg:pb-16", isRTL ? "text-right lg:order-1" : "")}
         >
           <h2 ref={titleRef} className="text-display-l text-ink mb-5">
             {about.title1[language]} {about.title2[language]}

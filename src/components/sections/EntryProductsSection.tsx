@@ -36,7 +36,7 @@ const EntryProductsSection = () => {
     <section
       id="products"
       data-nav-theme="light"
-      className="surface-paper border-t border-line-light text-ink py-12 md:py-14 px-[clamp(1.25rem,4vw,3.5rem)] md:max-h-[1100px]"
+      className="surface-paper border-t border-line-light text-ink py-12 md:py-14 px-[clamp(1.25rem,4vw,3.5rem)]"
     >
       <div className="container-tight">
         <div
@@ -89,12 +89,12 @@ const EntryProductsSection = () => {
               </div>
               <p className="font-display text-xl md:text-2xl text-ink flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span>
-                  <bdi>240 درهم</bdi>
+                  <bdi dir="ltr">240 درهم</bdi>
                   {" / "}
-                  <bdi>$24</bdi>
+                  <bdi dir="ltr">$24</bdi>
                 </span>
                 {blueprint.compareAt?.[language] ? (
-                  <bdi className="font-label text-[11px] text-ink/45 line-through">
+                  <bdi dir="ltr" className="font-label text-[11px] text-ink/45 line-through">
                     {blueprint.compareAt[language]}
                   </bdi>
                 ) : null}
@@ -162,7 +162,7 @@ const EntryProductsSection = () => {
           </article>
         </div>
 
-        <div className="mt-8 flex justify-center">
+        <div className="mt-12 flex justify-center pb-2">
           <PillButton
             href={IG_DM_URL}
             label={

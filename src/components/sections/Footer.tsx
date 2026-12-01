@@ -37,7 +37,7 @@ const Footer = () => {
   return (
     <footer
       data-nav-theme="dark"
-      className="surface-footer relative overflow-hidden pt-10 md:pt-12 pb-10 border-t border-line-dark"
+      className="surface-footer relative overflow-hidden pt-6 md:pt-8 pb-10 border-t border-line-dark"
     >
       <svg
         ref={streakRef}

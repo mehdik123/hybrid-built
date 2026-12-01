@@ -5,7 +5,7 @@ import { ASSETS } from "@/lib/constants";
 import { useLineReveal } from "@/motion/useLineReveal";
 import { useFadeUp } from "@/motion/useFadeUp";
 import { useClipReveal } from "@/motion/useClipReveal";
-import { getGsap, prefersReducedMotion } from "@/lib/gsap";
+import { gsap, prefersReducedMotion, registerGsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 
 const SCREENS = [
@@ -19,7 +19,7 @@ const SCREENS = [
 ] as const;
 
 const copy = {
-  eyebrow: { en: "My coaching app", ar: "تطبيق التدريب ديالي", fr: "Mon app de coaching" },
+  eyebrow: { en: "MY COACHING APP", ar: "تطبيق التدريب ديالي", fr: "MON APP DE COACHING" },
   title: {
     en: "I COACH YOU. THE APP KEEPS IT ORGANISED.",
     ar: "كنوجهك أنا. والتطبيق كينظم.",
@@ -32,207 +32,298 @@ const copy = {
     ),
     fr: "Coaching privé dans mon app. Training clair, vrais repas, checks de forme, WhatsApp quotidien. Un coach. Un système.",
   },
+  cardTitle: { en: "MY APP", ar: "التطبيق ديالي", fr: "MON APP" },
 } as const;
+
+const CYCLE_MS = 2800;
 
 const AppPhonesSection = () => {
   const { language, isRTL } = useLanguage();
   const lang = language as "en" | "ar" | "fr";
-  const rootRef = useRef<HTMLElement>(null);
-  const pinRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const leadRef = useRef<HTMLParagraphElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
+  const stackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const activeRef = useRef(0);
+  const animatingRef = useRef(false);
 
   useLineReveal(titleRef);
   useFadeUp(leadRef);
+  useClipReveal(cardRef);
 
   useEffect(() => {
-    const root = rootRef.current;
-    const pin = pinRef.current;
-    const track = trackRef.current;
-    if (!root || !pin || !track) return;
+    setReduced(prefersReducedMotion());
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = () => setReduced(mq.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
 
-    const { gsap, ScrollTrigger } = getGsap();
-    const softMotion = prefersReducedMotion();
+  const goTo = (index: number, animate: boolean) => {
+    const stack = stackRef.current;
+    const nextIndex = ((index % SCREENS.length) + SCREENS.length) % SCREENS.length;
+    if (!stack) {
+      activeRef.current = nextIndex;
+      setActive(nextIndex);
+      return;
+    }
+    const screens = gsap.utils.toArray<HTMLElement>(stack.querySelectorAll("[data-screen]"));
+    if (!screens.length) {
+      activeRef.current = nextIndex;
+      setActive(nextIndex);
+      return;
+    }
 
-    const ctx = gsap.context(() => {
-      const getTravel = () => Math.max(track.scrollWidth - window.innerWidth + 24, 1);
+    const currentIndex = activeRef.current;
+    if (nextIndex === currentIndex) return;
 
-      gsap.set(track, { x: 0, force3D: true, clearProps: "" });
-
-      const st = ScrollTrigger.create({
-        trigger: pin,
-        start: "top top",
-        end: () => `+=${Math.max(getTravel() * 1.1, window.innerHeight * 1.2)}`,
-        pin: true,
-        scrub: softMotion ? 0.2 : 0.65,
-        anticipatePin: 1,
-        invalidateOnRefresh: true,
-        onRefresh: () => {
-          gsap.set(track, { x: 0, force3D: true });
-        },
-        onUpdate: (self) => {
-          const travel = getTravel();
-          gsap.set(track, { x: -travel * self.progress, force3D: true });
-
-          const idx = Math.min(
-            SCREENS.length - 1,
-            Math.round(self.progress * (SCREENS.length - 1))
-          );
-          setActive(idx);
-
-          if (softMotion) return;
-          const center = window.innerWidth / 2;
-          track.querySelectorAll<HTMLElement>("[data-phone]").forEach((phone) => {
-            const r = phone.getBoundingClientRect();
-            const c = r.left + r.width / 2;
-            const t = Math.min(1, Math.abs(c - center) / (window.innerWidth * 0.4));
-            const focus = 1 - t;
-            phone.style.opacity = String(0.55 + focus * 0.45);
-            const inner = phone.querySelector<HTMLElement>("[data-phone-inner]");
-            if (inner) {
-              inner.style.transform = `scale(${(0.94 + focus * 0.06).toFixed(3)})`;
-            }
-          });
-        },
+    if (!animate || prefersReducedMotion()) {
+      screens.forEach((el, i) => {
+        gsap.set(el, { yPercent: i === nextIndex ? 0 : 100, opacity: i === nextIndex ? 1 : 0 });
       });
+      activeRef.current = nextIndex;
+      setActive(nextIndex);
+      return;
+    }
 
-      const refresh = () => ScrollTrigger.refresh();
-      window.addEventListener("load", refresh);
-      const imgs = Array.from(track.querySelectorAll("img"));
-      imgs.forEach((img) => img.addEventListener("load", refresh));
-      const t1 = window.setTimeout(refresh, 120);
-      const t2 = window.setTimeout(refresh, 700);
+    if (animatingRef.current) return;
+    const current = screens[currentIndex];
+    const next = screens[nextIndex];
+    if (!current || !next) return;
 
-      return () => {
-        window.removeEventListener("load", refresh);
-        imgs.forEach((img) => img.removeEventListener("load", refresh));
-        window.clearTimeout(t1);
-        window.clearTimeout(t2);
-        st.kill();
-      };
-    }, root);
+    animatingRef.current = true;
+    gsap.set(next, { yPercent: 100, opacity: 1 });
+    gsap
+      .timeline({
+        onComplete: () => {
+          screens.forEach((el, i) => {
+            if (i === nextIndex) return;
+            gsap.set(el, { yPercent: 100, opacity: 0 });
+          });
+          animatingRef.current = false;
+        },
+      })
+      .to(current, { yPercent: -100, duration: 0.7, ease: "power3.inOut" }, 0)
+      .to(next, { yPercent: 0, duration: 0.7, ease: "power3.inOut" }, 0);
 
-    return () => ctx.revert();
-  }, [language]);
-
-  const jumpTo = (index: number) => {
-    setActive(index);
-    const pin = pinRef.current;
-    if (!pin) return;
-    const { ScrollTrigger } = getGsap();
-    const st = ScrollTrigger.getAll().find((s) => s.trigger === pin);
-    if (!st) return;
-    const progress = SCREENS.length <= 1 ? 0 : index / (SCREENS.length - 1);
-    window.scrollTo({ top: st.start + (st.end - st.start) * progress, behavior: "smooth" });
+    const img = next.querySelector("img");
+    if (img) {
+      gsap.fromTo(
+        img,
+        { objectPosition: "center top" },
+        { objectPosition: "center center", duration: CYCLE_MS / 1000, ease: "none" }
+      );
+    }
+    activeRef.current = nextIndex;
+    setActive(nextIndex);
   };
+
+  // Auto-advance screens; pills stay optional shortcuts
+  useEffect(() => {
+    if (reduced) return;
+    const id = window.setInterval(() => {
+      if (paused || animatingRef.current) return;
+      goTo(activeRef.current + 1, true);
+    }, CYCLE_MS);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, reduced]);
+
+  useEffect(() => {
+    registerGsap();
+    const card = cardRef.current;
+    const phone = phoneRef.current;
+    if (!card || !phone || prefersReducedMotion()) {
+      if (card) gsap.set(card, { opacity: 1, clearProps: "clipPath" });
+      if (phone) gsap.set(phone, { opacity: 1, y: 0, clearProps: "yPercent" });
+      return;
+    }
+
+    gsap.set(phone, { y: 40 });
+    const enter = gsap.timeline({
+      scrollTrigger: { trigger: card, start: "top 80%", once: true },
+    });
+    enter.to(phone, { y: 0, duration: 1.1, ease: "power3.out" }, 0.15);
+
+    return () => {
+      enter.scrollTrigger?.kill();
+      enter.kill();
+    };
+  }, [reduced]);
+
+  useEffect(() => {
+    const stack = stackRef.current;
+    if (!stack) return;
+    const screens = gsap.utils.toArray<HTMLElement>(stack.querySelectorAll("[data-screen]"));
+    screens.forEach((el, i) => {
+      gsap.set(el, { yPercent: i === 0 ? 0 : 100, opacity: i === 0 ? 1 : 0 });
+    });
+  }, []);
 
   return (
     <section
       id="app"
-      ref={rootRef}
       data-nav-theme="dark"
-      className="relative surface-ink border-t border-line-dark"
+      className="relative surface-ink border-t border-line-dark section-padding"
     >
-      <div className="container-tight px-[clamp(1.25rem,4vw,3.5rem)] pt-12 md:pt-16 pb-6">
-        <div className={cn("max-w-3xl", isRTL && "mr-0 ml-auto text-right")}>
-          <p className="eyebrow text-crimson-ui mb-4">{copy.eyebrow[lang]}</p>
-          <h2 ref={titleRef} className="text-display-xl text-paper">
-            {copy.title[lang]}
-          </h2>
-          <p ref={leadRef} className="mt-4 text-body-l text-paper/65 text-col">
-            {copy.lead[lang]}
-          </p>
-        </div>
-      </div>
+      <div className="container-tight">
+        <div
+          className={cn(
+            "grid gap-10 lg:gap-16 lg:grid-cols-2 items-center",
+            isRTL && "lg:[&>*:first-child]:order-2"
+          )}
+        >
+          {/* Text column */}
+          <div className={cn("max-w-[490px]", isRTL && "text-right lg:mr-0 lg:ml-auto")}>
+            <p className="eyebrow text-crimson-ui mb-4">{copy.eyebrow[lang]}</p>
+            <h2 ref={titleRef} className="text-display-xl text-paper">
+              {copy.title[lang]}
+            </h2>
+            <p
+              ref={leadRef}
+              className="mt-5 text-body-l text-paper/85 max-w-[490px]"
+              style={{ lineHeight: 2 }}
+            >
+              {copy.lead[lang]}
+            </p>
 
-      {/*
-        Force LTR on the pinned stage so Arabic does not flip flex geometry.
-      */}
-      <div ref={pinRef} className="relative surface-ink" dir="ltr">
-        <div className="px-[clamp(1.25rem,4vw,3.5rem)] pb-3">
-          <div className={cn("flex flex-wrap gap-2", isRTL ? "justify-end" : "justify-start")}>
-            {SCREENS.map((screen, i) => (
-              <button
-                key={screen.src}
-                type="button"
-                onClick={() => jumpTo(i)}
-                className={cn(
-                  "font-label text-[10px] uppercase tracking-[0.14em] px-3 py-2 rounded-pill border transition-colors",
-                  active === i
-                    ? "bg-paper text-ink border-paper"
-                    : "text-paper/50 border-paper/20 hover:text-paper/80"
-                )}
+            <div
+              className={cn(
+                "mt-6 hidden lg:flex flex-wrap gap-2",
+                isRTL && "justify-end"
+              )}
+            >
+              {SCREENS.map((screen, i) => (
+                <button
+                  key={screen.src}
+                  type="button"
+                  onClick={() => goTo(i, !reduced)}
+                  className={cn(
+                    "font-label text-[12px] uppercase tracking-[0.08em] px-3 py-2 rounded-pill border transition-colors",
+                    active === i
+                      ? "bg-paper text-ink border-paper"
+                      : "text-paper/55 border-paper/20 hover:text-paper/85"
+                  )}
+                >
+                  {screen.label[lang]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* App card */}
+          <div className={cn("w-full flex", isRTL ? "lg:justify-start" : "lg:justify-end")}>
+            <div
+              ref={cardRef}
+              className="relative w-full max-w-[466px] mx-auto lg:mx-0 overflow-hidden [container-type:inline-size]"
+              style={{
+                aspectRatio: "466 / 600",
+                borderRadius: 16,
+                background: "var(--crimson)",
+              }}
+              onPointerEnter={() => setPaused(true)}
+              onPointerLeave={() => setPaused(false)}
+            >
+              {/* grain */}
+              <div
+                className="pointer-events-none absolute inset-0 z-[1] opacity-25 mix-blend-overlay"
+                style={{
+                  backgroundImage:
+                    "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
+                }}
+                aria-hidden
+              />
+
+              <p
+                className="absolute inset-x-0 z-[2] text-center text-paper pointer-events-none"
+                style={{
+                  top: "8%",
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 900,
+                  fontSize: "clamp(28px, 15cqw, 72px)",
+                  lineHeight: 0.9,
+                  letterSpacing: "0.02em",
+                  textTransform: "uppercase",
+                }}
               >
-                {screen.label[lang]}
-              </button>
-            ))}
+                {copy.cardTitle[lang]}
+              </p>
+
+              {/* Phone — fully inside the card (no bottom crop) */}
+              <div
+                ref={phoneRef}
+                className="absolute z-[3] left-1/2 -translate-x-1/2"
+                style={{
+                  top: "22%",
+                  width: "46%",
+                  aspectRatio: "9 / 19.2",
+                }}
+                dir="ltr"
+              >
+                <div
+                  className="relative h-full w-full bg-ink overflow-hidden"
+                  style={{
+                    borderRadius: 36,
+                    padding: 8,
+                    boxShadow: "0 18px 44px rgba(0,0,0,0.4)",
+                  }}
+                >
+                  <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 h-[18px] w-[78px] rounded-full bg-ink" />
+                  <div
+                    ref={stackRef}
+                    className="relative h-full w-full overflow-hidden bg-ink rounded-[28px]"
+                  >
+                    {SCREENS.map((screen, i) => (
+                      <div
+                        key={screen.src}
+                        data-screen
+                        className="absolute inset-0"
+                        style={{ opacity: i === 0 ? 1 : 0 }}
+                      >
+                        <img
+                          src={`${screen.src}?v=7`}
+                          alt={screen.label[lang]}
+                          className="h-full w-full object-cover object-top"
+                          draggable={false}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="relative w-full overflow-hidden pt-3 pb-10 md:pb-14" dir="ltr">
-          <div
-            ref={trackRef}
-            className="flex flex-row items-end gap-4 md:gap-5 px-5 md:px-10"
-            style={{ width: "max-content", willChange: "transform" }}
-          >
-            {SCREENS.map((screen, i) => (
-              <PhoneCard key={screen.src} screen={screen} lang={lang} index={i} />
-            ))}
-            <div className="shrink-0 w-[20vw] md:w-[24vw]" aria-hidden />
-          </div>
+        {/* Mobile pills under card */}
+        <div
+          className={cn(
+            "mt-6 flex lg:hidden flex-wrap gap-2",
+            isRTL ? "justify-end" : "justify-start"
+          )}
+        >
+          {SCREENS.map((screen, i) => (
+            <button
+              key={screen.src + "-m"}
+              type="button"
+              onClick={() => goTo(i, !reduced)}
+              className={cn(
+                "font-label text-[12px] uppercase tracking-[0.08em] px-3 py-2 rounded-pill border transition-colors",
+                active === i
+                  ? "bg-paper text-ink border-paper"
+                  : "text-paper/55 border-paper/20 hover:text-paper/85"
+              )}
+            >
+              {screen.label[lang]}
+            </button>
+          ))}
         </div>
       </div>
     </section>
-  );
-};
-
-const PhoneCard = ({
-  screen,
-  lang,
-  index,
-}: {
-  screen: (typeof SCREENS)[number];
-  lang: "en" | "ar" | "fr";
-  index: number;
-}) => {
-  const clipRef = useRef<HTMLDivElement>(null);
-  useClipReveal(clipRef);
-
-  return (
-    <figure
-      data-phone
-      className="phone-float relative shrink-0 h-[min(56vh,460px)] aspect-[9/19] select-none"
-      style={{
-        opacity: 0.85,
-        ["--float-delay" as string]: `${(index % 3) * 0.45}s`,
-        ["--float-duration" as string]: `${5.2 + (index % 3) * 0.55}s`,
-      }}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <div
-        ref={clipRef}
-        data-phone-inner
-        className="relative h-full w-full origin-center overflow-hidden rounded-[18px] border border-paper/20 bg-ink shadow-2xl shadow-black/50"
-        style={{ transform: "scale(1)" }}
-      >
-        <div className="absolute top-1.5 left-1/2 -translate-x-1/2 h-2 w-10 rounded-full bg-ink z-20" />
-        <img
-          data-clip-inner
-          src={`${screen.src}?v=7`}
-          alt={screen.label[lang]}
-          className="absolute inset-0 h-full w-full object-cover object-top pointer-events-none"
-          loading="eager"
-          decoding="async"
-          draggable={false}
-        />
-        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-ink/95 via-ink/50 to-transparent pointer-events-none z-10" />
-        <figcaption className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 font-label text-[9px] uppercase tracking-[0.16em] text-paper/90">
-          {screen.label[lang]}
-        </figcaption>
-      </div>
-    </figure>
   );
 };
 

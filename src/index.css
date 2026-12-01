@@ -400,16 +400,6 @@
     mix-blend-mode: lighten;
   }
 
-  .blend-duotone-base {
-    filter: grayscale(1);
-  }
-
-  .blend-duotone-tint {
-    mix-blend-mode: multiply;
-    background: var(--crimson);
-    pointer-events: none;
-  }
-
   /* ——— Buttons ——— */
   .btn-pill {
     position: relative;

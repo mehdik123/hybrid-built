@@ -21,7 +21,7 @@ const ClientStoryVideo = () => {
     const cursor = cursorRef.current;
     const xTo = gsap.quickTo(cursor, "x", { duration: 0.35, ease: "power3" });
     const yTo = gsap.quickTo(cursor, "y", { duration: 0.35, ease: "power3" });
-    gsap.set(cursor, { opacity: 0 });
+    gsap.set(cursor, { opacity: 0, scale: 0 });
 
     const onMove = (e: MouseEvent) => {
       const r = section.getBoundingClientRect();
@@ -29,7 +29,7 @@ const ClientStoryVideo = () => {
       yTo(e.clientY - r.top - 48);
     };
     const show = () => gsap.to(cursor, { opacity: 1, scale: 1, duration: 0.25 });
-    const hide = () => gsap.to(cursor, { opacity: 0, scale: 0.85, duration: 0.2 });
+    const hide = () => gsap.to(cursor, { opacity: 0, scale: 0, duration: 0.2 });
 
     section.addEventListener("mousemove", onMove);
     section.addEventListener("mouseenter", show);
@@ -68,7 +68,6 @@ const ClientStoryVideo = () => {
           }
         },
       });
-      gsap.to("[data-duotone]", { opacity: 0, duration: 0.5 });
     });
   };
 
@@ -88,7 +87,6 @@ const ClientStoryVideo = () => {
     setOpen(false);
     requestAnimationFrame(() => {
       Flip.from(state, { duration: 0.7, ease: "expo.inOut", absolute: true });
-      gsap.to("[data-duotone]", { opacity: 1, duration: 0.4 });
     });
   };
 
@@ -108,20 +106,22 @@ const ClientStoryVideo = () => {
       className="surface-ink relative py-10 md:py-14"
       id="video-testimonial"
     >
-      <div
-        ref={cursorRef}
-        className="pointer-events-none absolute z-20 hidden md:flex h-24 w-24 items-center justify-center rounded-full bg-crimson text-paper font-label text-[11px] tracking-[0.16em] uppercase"
-        aria-hidden
-      >
-        PLAY
-      </div>
+      {!isTouchDevice() ? (
+        <div
+          ref={cursorRef}
+          className="pointer-events-none absolute z-20 hidden md:flex h-24 w-24 items-center justify-center rounded-full bg-crimson text-paper font-label text-[11px] tracking-[0.16em] uppercase opacity-0 scale-0"
+          aria-hidden
+        >
+          PLAY
+        </div>
+      ) : null}
 
       <button
         ref={cardRef}
         type="button"
         onClick={open ? closeFullscreen : openFullscreen}
         className={cn(
-          "inset-frame relative mx-auto block w-[calc(100%-var(--inset-frame)*2)] overflow-hidden text-left",
+          "inset-frame relative mx-auto block w-[calc(100%-var(--inset-frame)*2)] overflow-hidden text-left group",
           open &&
             "!fixed !inset-0 !m-0 !w-screen !h-screen !rounded-none z-[120] cursor-default"
         )}
@@ -130,10 +130,7 @@ const ClientStoryVideo = () => {
         <div className="relative aspect-[16/10] md:aspect-[21/9] max-h-[80vh] w-full h-full bg-ink mx-auto">
           <LazyVideo
             ref={videoRef}
-            className={cn(
-              "absolute inset-0 h-full w-full object-cover blend-duotone-base",
-              open && "blend-normal"
-            )}
+            className="absolute inset-0 h-full w-full object-cover"
             poster={ASSETS.testimonialCover}
             src={ASSETS.testimonialVideo}
             webmSrc={ASSETS.testimonialVideoWebm}
@@ -142,10 +139,14 @@ const ClientStoryVideo = () => {
             loop={!open}
             autoPlay={false}
           />
-          <div
-            data-duotone
-            className="blend-duotone-tint absolute inset-0"
-          />
+          {!open && (
+            <div
+              className="pointer-events-none absolute inset-0 z-[1]"
+              style={{
+                background: "linear-gradient(to top, rgba(10,10,10,0.7), transparent 45%)",
+              }}
+            />
+          )}
           {!open && (
             <>
               <p
@@ -157,8 +158,11 @@ const ClientStoryVideo = () => {
                 {t.title[language]}
               </p>
               <span className="absolute inset-0 flex items-center justify-center z-10">
-                <span className="font-label text-[14px] tracking-[0.2em] uppercase text-paper border border-paper/50 rounded-pill px-6 py-3 bg-ink/30 backdrop-blur-sm transition-transform duration-300 group-hover:scale-110">
-                  PLAY ▸
+                <span className="flex h-24 w-24 items-center justify-center rounded-full bg-paper text-ink transition-transform duration-300 group-hover:scale-[1.06]">
+                  <span
+                    className="ml-1 block border-y-[10px] border-y-transparent border-l-[16px] border-l-ink"
+                    aria-hidden
+                  />
                 </span>
               </span>
             </>

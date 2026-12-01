@@ -14,7 +14,10 @@ import SmartImage from "@/components/SmartImage";
 import { ASSETS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-const DESKTOP_TILES = [16, 1, 7, 9, 12, 15, 2, 6, 4, 8, 14, 3, 5, 10, 13] as const;
+/** All 16 client after photos (incl. pair 11 — confirmed client). */
+const DESKTOP_TILES = [
+  16, 1, 7, 9, 12, 15, 2, 6, 4, 8, 14, 3, 5, 10, 13, 11,
+] as const;
 const MOBILE_TILES = [16, 1, 7, 9, 12, 15, 2, 6, 8] as const;
 
 const copy = {
@@ -46,15 +49,26 @@ const mulberry32 = (seed: number) => {
   };
 };
 
+const longestLineChars = (a: string, b: string) => Math.max(a.length, b.length);
+
 const StatementScene = () => {
   const { language, isRTL } = useLanguage();
-  const [mobile, setMobile] = useState(false);
+  const [mobile, setMobile] = useState(() =>
+    typeof window !== "undefined" ? isMobileViewport() : false
+  );
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== "undefined" ? prefersReducedMotion() : false
+  );
+  const [reducedCellW, setReducedCellW] = useState(() =>
+    typeof window !== "undefined" && isMobileViewport() ? 100 : 160
+  );
   const rootRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const leadRef = useRef<HTMLParagraphElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const portraitRef = useRef<HTMLDivElement>(null);
+  const lineWrapRef = useRef<HTMLDivElement>(null);
   const lineARef = useRef<HTMLParagraphElement>(null);
   const lineBRef = useRef<HTMLParagraphElement>(null);
 
@@ -62,14 +76,44 @@ const StatementScene = () => {
   useFadeUp(leadRef);
 
   useEffect(() => {
-    const sync = () => setMobile(isMobileViewport());
+    const sync = () => {
+      setMobile(isMobileViewport());
+      setReduced(prefersReducedMotion());
+    };
     sync();
     window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    mq.addEventListener?.("change", sync);
+    return () => {
+      window.removeEventListener("resize", sync);
+      mq.removeEventListener?.("change", sync);
+    };
   }, []);
 
   const indices = mobile ? MOBILE_TILES : DESKTOP_TILES;
   const tileMax = mobile ? 120 : 220;
+  const colCount = mobile ? 3 : 4;
+  const rowCount = mobile ? 3 : 4;
+
+  const setLineFontSize = (portraitW: number) => {
+    const wrap = lineWrapRef.current;
+    if (!wrap) return;
+    const chars = longestLineChars(copy.lineA[language], copy.lineB[language]);
+    const fromWidth = portraitW / (chars * 0.52);
+    const displayXl =
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--text-display-xl")) ||
+      72;
+    // --text-display-xl is a clamp string — fall back to measured display size
+    const probe = document.createElement("span");
+    probe.className = "text-display-xl";
+    probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+    probe.textContent = "X";
+    document.body.appendChild(probe);
+    const measured = parseFloat(getComputedStyle(probe).fontSize) || displayXl;
+    document.body.removeChild(probe);
+    const size = Math.min(measured, fromWidth);
+    wrap.style.setProperty("--scene-line-size", `${size}px`);
+  };
 
   useEffect(() => {
     registerGsap();
@@ -80,6 +124,53 @@ const StatementScene = () => {
     const lineB = lineBRef.current;
     if (!stage || !grid || !portrait || !lineA || !lineB) return;
 
+    // Reduced motion: plain CSS layout only, optional opacity crossfade
+    if (prefersReducedMotion()) {
+      lineA.style.opacity = "0";
+      lineB.style.opacity = "1";
+      portrait.style.opacity = "0";
+
+      const fadeIn = () => {
+        portrait.style.transition = "opacity 400ms ease";
+        portrait.style.opacity = "1";
+      };
+      const io = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          fadeIn();
+          io.disconnect();
+        },
+        { threshold: 0.2, rootMargin: "0px 0px -10% 0px" }
+      );
+      io.observe(portrait);
+      // Fallback if already on screen or IO misses
+      const t = window.setTimeout(() => {
+        const r = portrait.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) fadeIn();
+      }, 200);
+
+      const sizeReducedGrid = () => {
+        const headerHeight = 72;
+        const gap = 16;
+        const rows = 3;
+        const availableH = window.innerHeight - headerHeight - 64;
+        const cellH = Math.min(
+          (availableH - gap * (rows - 1)) / rows,
+          tileMax * 1.4
+        );
+        const cellW = Math.min(tileMax, cellH / 1.4);
+        setReducedCellW(Math.max(72, Math.floor(cellW)));
+        setLineFontSize(portrait.clientWidth || Math.min(560, window.innerWidth * 0.86));
+      };
+      sizeReducedGrid();
+      window.addEventListener("resize", sizeReducedGrid);
+      return () => {
+        io.disconnect();
+        window.clearTimeout(t);
+        window.removeEventListener("resize", sizeReducedGrid);
+      };
+    }
+
     const tiles = gsap.utils.toArray<HTMLElement>(grid.querySelectorAll("[data-tile]"));
     if (!tiles.length) return;
 
@@ -87,27 +178,32 @@ const StatementScene = () => {
     const deckW = isMob ? 120 : 220;
     const deckH = isMob ? 165 : 300;
     const gap = 16;
+    const headerHeight = 72;
     const rand = mulberry32(20260301);
 
     const layoutGrid = () => {
       const stageW = stage.clientWidth;
       const stageH = stage.clientHeight;
-      const colCount = isMob ? 3 : 5;
-      const rowCount = Math.ceil(tiles.length / colCount);
-      const cellW = Math.min(tileMax, (stageW - gap * (colCount + 1)) / colCount);
-      const cellHBase = cellW * 1.32;
+      const availableH = stageH - headerHeight - 64;
+      const cellH = Math.min(
+        (availableH - gap * (rowCount - 1)) / rowCount,
+        tileMax * 1.4
+      );
+      const cellW = Math.min(tileMax, cellH / 1.4);
       const totalW = colCount * cellW + (colCount - 1) * gap;
-      const totalH = rowCount * cellHBase + (rowCount - 1) * gap;
+      const totalH = rowCount * cellH + (rowCount - 1) * gap;
       const originX = (stageW - totalW) / 2;
-      const originY = (stageH - totalH) / 2;
+      // Keep ≥32px clear under the sticky header inside the stage
+      const minTop = headerHeight + 32;
+      const originY = Math.max(minTop, (stageH - totalH) / 2);
 
       return tiles.map((el, i) => {
         const col = i % colCount;
         const row = Math.floor(i / colCount);
         const tall = i % 2 === 0;
-        const h = cellW * (tall ? 1.4 : 1.25);
+        const h = Math.min(cellH, cellW * (tall ? 1.4 : 1.25));
         const x = originX + col * (cellW + gap);
-        const y = originY + row * (cellHBase + gap) + (cellHBase - h) / 2;
+        const y = originY + row * (cellH + gap) + (cellH - h) / 2;
         el.style.width = `${cellW}px`;
         el.style.height = `${h}px`;
         el.style.maxWidth = `${tileMax}px`;
@@ -127,25 +223,6 @@ const StatementScene = () => {
     const cx = stage.clientWidth / 2 - deckW / 2;
     const cy = stage.clientHeight / 2 - deckH / 2;
 
-    if (prefersReducedMotion()) {
-      tiles.forEach((el, i) => {
-        if (i < 9) {
-          gsap.set(el, { x: slots[i].x, y: slots[i].y, opacity: 1, scale: 1, rotation: 0 });
-        } else {
-          gsap.set(el, { opacity: 0 });
-        }
-      });
-      gsap.set(portrait, {
-        opacity: 1,
-        scale: 1,
-        width: isMob ? "86vw" : "55vw",
-        height: isMob ? "60vh" : "70vh",
-      });
-      gsap.set(lineA, { opacity: 0, yPercent: -100 });
-      gsap.set(lineB, { opacity: 1, yPercent: 0 });
-      return;
-    }
-
     tiles.forEach((el, i) => {
       gsap.set(el, {
         x: slots[i].x,
@@ -156,19 +233,24 @@ const StatementScene = () => {
         zIndex: 2,
       });
     });
+
     gsap.set(portrait, {
       opacity: 0,
-      scale: deckW / (isMob ? window.innerWidth * 0.86 : window.innerWidth * 0.55),
-      width: isMob ? "86vw" : "min(55vw, 560px)",
-      height: isMob ? "60vh" : "min(70vh, 720px)",
-      xPercent: -50,
-      yPercent: -50,
+      scale: deckW / (isMob ? window.innerWidth * 0.86 : Math.min(560, window.innerWidth * 0.55)),
       left: "50%",
       top: "50%",
+      xPercent: -50,
+      yPercent: -50,
+      width: isMob ? "86vw" : "min(55vw, 560px)",
+      height: isMob ? "auto" : "min(70vh, 720px)",
+      aspectRatio: isMob ? "4 / 5" : "auto",
       zIndex: 25,
     });
-    gsap.set(lineA, { opacity: 0.6, yPercent: 0 });
+    gsap.set(lineA, { opacity: 0, yPercent: 0 });
     gsap.set(lineB, { opacity: 0, yPercent: 100 });
+
+    const updateFont = () => setLineFontSize(portrait.clientWidth || 400);
+    updateFont();
 
     const enter = gsap.to(tiles, {
       y: (i) => slots[i].y,
@@ -191,10 +273,10 @@ const StatementScene = () => {
       },
     });
 
-    // 0–15% hold
-    tl.to({}, { duration: 0.15 });
+    // 0–0.12 hold
+    tl.to({}, { duration: 0.12 });
 
-    // 15–45% shuffle
+    // 0.12–0.42 shuffle
     tl.to(
       tiles,
       {
@@ -207,10 +289,10 @@ const StatementScene = () => {
         ease: "power2.inOut",
         stagger: { each: 0.01, from: "random" },
       },
-      0.15
+      0.12
     );
 
-    // 45–65% gather to deck
+    // 0.42–0.6 gather
     tl.to(
       tiles,
       {
@@ -221,44 +303,56 @@ const StatementScene = () => {
         rotation: (i) => gatherRot[i],
         scale: 1,
         zIndex: (i) => 10 + i,
-        duration: 0.2,
+        duration: 0.18,
         ease: "power2.inOut",
-        stagger: { each: 0.012, from: "edges" },
+        stagger: { each: 0.01, from: "edges" },
       },
-      0.45
+      0.42
     );
 
-    // 60–85% tiles fade, portrait grows (scale, not width/height)
+    // 0.56–0.78 tiles fade, photo grows
     tl.to(
       tiles,
       {
         opacity: 0,
         scale: 0.9,
-        duration: 0.25,
-        stagger: { each: 0.015, from: "edges" },
+        duration: 0.22,
+        stagger: { each: 0.012, from: "edges" },
         ease: "power2.in",
       },
-      0.6
+      0.56
     );
     tl.to(
       portrait,
       {
         opacity: 1,
         scale: 1,
-        duration: 0.25,
+        duration: 0.22,
         ease: "power2.out",
+        onUpdate: updateFont,
       },
-      0.6
+      0.56
     );
 
-    // 80–95% line swap
-    tl.to(lineA, { yPercent: -100, opacity: 0, duration: 0.12, ease: "power2.inOut" }, 0.8);
-    tl.to(lineB, { yPercent: 0, opacity: 1, duration: 0.12, ease: "power2.inOut" }, 0.82);
+    // 0.78–0.84 lineA fades in
+    tl.to(lineA, { opacity: 1, duration: 0.06, ease: "power1.out" }, 0.78);
 
-    // 95–100% hold
-    tl.to({}, { duration: 0.05 });
+    // 0.88–0.96 swap to lineB
+    tl.to(lineA, { yPercent: -100, opacity: 0, duration: 0.08, ease: "power2.inOut" }, 0.88);
+    tl.to(lineB, { yPercent: 0, opacity: 1, duration: 0.08, ease: "power2.inOut" }, 0.88);
+
+    // 0.96–1 hold
+    tl.to({}, { duration: 0.04 });
+
+    const onResize = () => {
+      layoutGrid();
+      updateFont();
+      ScrollTrigger.refresh();
+    };
+    window.addEventListener("resize", onResize);
 
     return () => {
+      window.removeEventListener("resize", onResize);
       enter.scrollTrigger?.kill();
       enter.kill();
       tl.scrollTrigger?.kill();
@@ -267,7 +361,7 @@ const StatementScene = () => {
         if (st.trigger === stage) st.kill();
       });
     };
-  }, [mobile, language, tileMax]);
+  }, [mobile, language, tileMax, colCount, rowCount, reduced]);
 
   return (
     <section
@@ -283,88 +377,203 @@ const StatementScene = () => {
         <p
           ref={leadRef}
           className={cn(
-            "text-body-l text-ink/70 text-col mx-auto mt-5",
+            "text-body-l text-ink/85 text-col mx-auto mt-5",
             isRTL && "text-right md:text-center"
           )}
         >
-          {landing.hero.proofLine[language] || landing.offer.valueLead[language]}
+          {landing.hero.proofLine[language]}
         </p>
       </div>
 
-      <div ref={stageRef} className="relative h-[100svh] w-full overflow-hidden bg-paper">
-        <div ref={gridRef} className="absolute inset-0 z-[2]">
-          {indices.map((n) => (
+      {reduced ? (
+        /* Reduced motion: static centred layout, no GSAP transforms */
+        <div
+          ref={stageRef}
+          data-nav-theme="light"
+          className="relative w-full overflow-hidden bg-paper px-4 pb-10"
+        >
+          <div
+            ref={gridRef}
+            className="mx-auto grid gap-4 justify-items-center"
+            style={{
+              gridTemplateColumns: `repeat(3, ${reducedCellW}px)`,
+              maxWidth: reducedCellW * 3 + 32,
+            }}
+          >
+            {MOBILE_TILES.map((n, i) => {
+              const tall = i % 2 === 0;
+              const cellH = reducedCellW * 1.4;
+              const tileH = reducedCellW * (tall ? 1.4 : 1.25);
+              return (
+                <div
+                  key={n}
+                  data-tile
+                  className="overflow-hidden bg-ink/10 flex items-center justify-center"
+                  style={{
+                    borderRadius: 12,
+                    width: reducedCellW,
+                    height: cellH,
+                  }}
+                >
+                  <div
+                    className="overflow-hidden w-full"
+                    style={{ height: tileH, borderRadius: 12 }}
+                  >
+                    <img
+                      src={`/transformation-${n}-after.png`}
+                      alt=""
+                      width={220}
+                      height={330}
+                      className="h-full w-full object-cover"
+                      style={{ filter: "grayscale(1) contrast(1.05)" }}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div
+            ref={portraitRef}
+            className="relative mx-auto mt-10 w-[min(86vw,560px)] aspect-[4/5] overflow-hidden opacity-0"
+            style={{ borderRadius: 16 }}
+          >
+            <SmartImage
+              src={ASSETS.statementPortrait}
+              alt=""
+              className="h-full w-full object-cover"
+              width={800}
+              height={1000}
+              style={{ filter: "grayscale(1) contrast(1.05)" }}
+              priority
+            />
             <div
-              key={n}
-              data-tile
-              className="absolute left-0 top-0 overflow-hidden bg-ink/10 will-change-transform"
+              className="pointer-events-none absolute inset-0"
               style={{
-                borderRadius: 12,
-                maxWidth: tileMax,
+                background: "linear-gradient(to top, rgba(10,10,10,0.65), transparent 55%)",
+              }}
+            />
+            <div
+              ref={lineWrapRef}
+              className="pointer-events-none absolute inset-x-6 bottom-[18%] grid text-center"
+              style={{
+                fontFamily: "var(--font-display)",
+                fontWeight: 900,
+                fontSize: "var(--scene-line-size, clamp(28px, 8vw, 72px))",
+                lineHeight: 0.92,
+                letterSpacing: "0.012em",
+                textTransform: "uppercase",
+                paddingBlock: "0.08em",
+                overflow: "hidden",
               }}
             >
-              <img
-                src={`/transformation-${n}-after.png`}
-                alt=""
-                width={220}
-                height={330}
-                className="h-full w-full object-cover"
-                style={{ filter: "grayscale(1) contrast(1.05)" }}
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-              />
+              <p
+                ref={lineARef}
+                className="text-paper"
+                style={{ gridArea: "1 / 1", opacity: 0 }}
+                aria-hidden
+              >
+                {copy.lineA[language]}
+              </p>
+              <p ref={lineBRef} className="text-paper" style={{ gridArea: "1 / 1" }}>
+                {copy.lineB[language]}
+              </p>
             </div>
-          ))}
-        </div>
-
-        <div
-          ref={portraitRef}
-          className="pointer-events-none absolute z-[25] overflow-hidden opacity-0"
-          style={{ borderRadius: 16 }}
-        >
-          <SmartImage
-            src={ASSETS.statementPortrait}
-            alt=""
-            className="h-full w-full object-cover"
-            width={800}
-            height={1000}
-            style={{ filter: "grayscale(1) contrast(1.05)" }}
-            priority
-          />
-        </div>
-
-        <div className="pointer-events-none absolute inset-x-4 z-40 flex justify-center top-[58%] md:inset-x-8 md:top-[55%]">
-          <div
-            className="relative overflow-hidden w-full max-w-4xl text-center"
-            style={{ minHeight: "2.2em" }}
-          >
-            <p
-              ref={lineARef}
-              className="absolute inset-x-0 text-display-xl text-paper text-center drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]"
-              style={{ textWrap: "balance", opacity: 0.6 }}
-            >
-              {copy.lineA[language]}
-            </p>
-            <p
-              ref={lineBRef}
-              className="absolute inset-x-0 text-display-xl text-paper text-center drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]"
-              style={{ textWrap: "balance" }}
-            >
-              {copy.lineB[language]}
-            </p>
           </div>
         </div>
-
+      ) : (
         <div
-          className="pointer-events-none absolute inset-0 z-[30] opacity-[0.16] mix-blend-multiply"
-          style={{
-            backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
-          }}
-          aria-hidden
-        />
-      </div>
+          ref={stageRef}
+          data-nav-theme="light"
+          className="relative h-[100svh] w-full overflow-hidden bg-paper"
+        >
+          <div ref={gridRef} className="absolute inset-0 z-[2]">
+            {indices.map((n) => (
+              <div
+                key={n}
+                data-tile
+                className="absolute left-0 top-0 overflow-hidden bg-ink/10 will-change-transform"
+                style={{ borderRadius: 12, maxWidth: tileMax }}
+              >
+                <img
+                  src={`/transformation-${n}-after.png`}
+                  alt=""
+                  width={220}
+                  height={330}
+                  className="h-full w-full object-cover"
+                  style={{ filter: "grayscale(1) contrast(1.05)" }}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                />
+              </div>
+            ))}
+          </div>
+
+          <div
+            ref={portraitRef}
+            className="pointer-events-none absolute z-[25] overflow-hidden opacity-0"
+            style={{ borderRadius: 16 }}
+          >
+            <SmartImage
+              src={ASSETS.statementPortrait}
+              alt=""
+              className="h-full w-full object-cover"
+              width={800}
+              height={1000}
+              style={{ filter: "grayscale(1) contrast(1.05)" }}
+              priority
+            />
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background: "linear-gradient(to top, rgba(10,10,10,0.65), transparent 55%)",
+              }}
+            />
+            <div
+              ref={lineWrapRef}
+              className="pointer-events-none absolute inset-x-6 bottom-[18%] grid text-center"
+              style={{
+                fontFamily: "var(--font-display)",
+                fontWeight: 900,
+                fontSize: "var(--scene-line-size, clamp(28px, 5vw, 72px))",
+                lineHeight: 0.92,
+                letterSpacing: "0.012em",
+                textTransform: "uppercase",
+                paddingBlock: "0.08em",
+                overflow: "hidden",
+              }}
+            >
+              <p
+                ref={lineARef}
+                className="text-paper"
+                style={{ gridArea: "1 / 1", opacity: 0 }}
+              >
+                {copy.lineA[language]}
+              </p>
+              <p
+                ref={lineBRef}
+                className="text-paper"
+                style={{ gridArea: "1 / 1", opacity: 0 }}
+              >
+                {copy.lineB[language]}
+              </p>
+            </div>
+          </div>
+
+          <div
+            className="pointer-events-none absolute inset-0 z-[30] opacity-[0.16] mix-blend-multiply"
+            style={{
+              backgroundImage:
+                "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
+            }}
+            aria-hidden
+          />
+        </div>
+      )}
 
       <div className="h-24" aria-hidden />
     </section>
