@@ -4,356 +4,381 @@ import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
 import { RESULTS_PAIR_ORDER } from "@/content/testimonials";
 import { useLineReveal } from "@/motion/useLineReveal";
-import { horizontalLoop, type HorizontalLoopTimeline } from "@/motion/horizontalLoop";
-import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
+import { observeInView } from "@/motion/inView";
 import { useMotionMode } from "@/hooks/useMotionMode";
-import { gsap, prefersReducedMotion, isTouchDevice, registerGsap } from "@/lib/gsap";
+import { gsap, Draggable, prefersReducedMotion, isTouchDevice, registerGsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 
 const PAIR_COUNT = RESULTS_PAIR_ORDER.length;
+const ZOOM = 0.12;
+const MIN_OPACITY = 0.75;
 
 const photoSrc = (pair: number, kind: "before" | "after") =>
   `/transformation-${pair}-${kind}.webp`;
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+type DriftApi = {
+  nudge: (dir: number) => void;
+  setDirection: (rtl: boolean) => void;
+};
+
 const ResultsSlider = () => {
   const { language, isRTL } = useLanguage();
   const t = landing.proof;
-  const { getVelocity } = useSmoothScroll();
   const { reduced } = useMotionMode();
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
-  const sectionRef = useRef<HTMLElement>(null);
+  const counterRef = useRef<HTMLSpanElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
-  const indexRef = useRef(0);
-  const loopRef = useRef<HorizontalLoopTimeline | null>(null);
-  const resumeTimer = useRef<number | null>(null);
-  const [index, setIndex] = useState(0);
+  const apiRef = useRef<DriftApi | null>(null);
+  const rtlRef = useRef(isRTL);
+  rtlRef.current = isRTL;
   const [lateReady, setLateReady] = useState(false);
-  const [inView, setInView] = useState(false);
-
-  const isMobile =
-    typeof window !== "undefined" &&
-    (isTouchDevice() || window.matchMedia("(max-width: 767px)").matches);
 
   useLineReveal(titleRef);
 
   useEffect(() => {
     const run = () => setLateReady(true);
     const idle =
-      "requestIdleCallback" in window
-        ? window.requestIdleCallback(run, { timeout: 1800 })
-        : null;
-    const t = window.setTimeout(run, 1200);
+      "requestIdleCallback" in window ? window.requestIdleCallback(run, { timeout: 1800 }) : null;
+    const timer = window.setTimeout(run, 1200);
     return () => {
       if (idle && "cancelIdleCallback" in window) window.cancelIdleCallback(idle);
-      window.clearTimeout(t);
+      window.clearTimeout(timer);
     };
   }, []);
 
-  // Pause loop when section leaves view
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-    const io = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { rootMargin: "200px", threshold: 0 }
-    );
-    io.observe(section);
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const loop = loopRef.current;
-    const track = trackRef.current;
-    if (!loop || !track) return;
-    // Direction is set via timeline.reversed (EN/FR L→R, AR R→L). Keep timeScale positive.
-    const speed = isMobile ? 0.4 : 0.55;
-    if (inView) {
-      track.style.willChange = "transform";
-      if (!reduced) {
-        loop.play();
-        gsap.to(loop, { timeScale: speed, duration: 0.6, overwrite: true });
-      }
-    } else {
-      track.style.willChange = "auto";
-      loop.pause();
+  const writeIndex = (i: number) => {
+    if (counterRef.current) counterRef.current.textContent = pad2(i + 1);
+    if (progressRef.current) {
+      progressRef.current.style.transform = `scaleX(${(i + 1) / PAIR_COUNT})`;
     }
-  }, [inView, reduced, isMobile]);
+  };
 
+  // Drift engine: one gsap.ticker callback owns track x, centre zoom, counter and wipes.
   useEffect(() => {
     registerGsap();
-    const track = trackRef.current;
-    const scroller = scrollerRef.current;
     const section = sectionRef.current;
-    const cursor = cursorRef.current;
-    if (!track || !section) return;
+    const scroller = scrollerRef.current;
+    const track = trackRef.current;
+    if (!section || !scroller || !track) return;
+    const cleanups: Array<() => void> = [];
+
+    if (prefersReducedMotion()) {
+      const card = () => track.querySelector<HTMLElement>("[data-card]");
+      let last = -1;
+      const onScroll = () => {
+        const c = card();
+        if (!c) return;
+        const step = c.offsetWidth + (parseFloat(getComputedStyle(track).columnGap) || 0);
+        const i = Math.min(PAIR_COUNT - 1, Math.round(scroller.scrollLeft / Math.max(1, step)));
+        if (i !== last) {
+          last = i;
+          writeIndex(i);
+        }
+      };
+      scroller.addEventListener("scroll", onScroll, { passive: true });
+      apiRef.current = {
+        nudge: (dir) => {
+          const c = card();
+          if (!c) return;
+          const step = c.offsetWidth + (parseFloat(getComputedStyle(track).columnGap) || 0);
+          scroller.scrollBy({ left: step * dir * (rtlRef.current ? -1 : 1), behavior: "smooth" });
+        },
+        setDirection: () => undefined,
+      };
+      writeIndex(0);
+      return () => {
+        scroller.removeEventListener("scroll", onScroll);
+        apiRef.current = null;
+      };
+    }
 
     const cards = gsap.utils.toArray<HTMLElement>(track.querySelectorAll("[data-card]"));
     if (!cards.length) return;
 
-    const cleanups: Array<() => void> = [];
-    const mobile = isTouchDevice() || window.matchMedia("(max-width: 767px)").matches;
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    const speed = mobile ? 30 : 40;
+    const state = { x: 0, ts: 1, dir: rtlRef.current ? -1 : 1 };
+    let dragging = false;
+    let hovering = false;
+    let running = false;
 
-    const bindWipes = () => {
-      cards.forEach((card) => {
-        const after = card.querySelector<HTMLElement>("[data-after]");
-        const wipeLine = card.querySelector<HTMLElement>("[data-wipe-line]");
-        if (!after || prefersReducedMotion()) return;
+    let cardW = 0;
+    let step = 0;
+    let loopW = 1;
+    let centre = 0;
+    let centres: number[] = [];
+    const measure = () => {
+      cardW = cards[0].offsetWidth;
+      step = cardW + (parseFloat(getComputedStyle(track).columnGap) || 0);
+      loopW = Math.max(1, step * PAIR_COUNT);
+      centre = scroller.clientWidth / 2;
+      centres = cards.map((c) => c.offsetLeft + c.offsetWidth / 2);
+    };
+    measure();
+    state.x = centre - centres[0];
 
-        const io = new IntersectionObserver(
-          ([entry]) => {
-            if (!entry.isIntersecting) return;
-            io.disconnect();
-            gsap.set(after, { clipPath: "inset(0 100% 0 0)" });
-            if (wipeLine) gsap.set(wipeLine, { left: "0%", opacity: 1 });
-            const wipe = gsap.timeline({ delay: 0.3 });
-            wipe.to(after, { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: "power3.inOut" }, 0);
-            if (wipeLine) {
-              wipe.to(wipeLine, { left: "100%", duration: 0.8, ease: "power3.inOut" }, 0);
-              wipe.set(wipeLine, { opacity: 0 });
-            }
-            cleanups.push(() => wipe.kill());
-          },
-          { threshold: 0.35 }
-        );
-        io.observe(card);
-        cleanups.push(() => io.disconnect());
-      });
+    const wrapX = gsap.utils.wrap(-loopW, 0);
+    const setX = gsap.quickSetter(track, "x", "px") as (v: number) => void;
+    const setScale = cards.map((c) => {
+      const sx = gsap.quickSetter(c, "scaleX") as (v: number) => void;
+      const sy = gsap.quickSetter(c, "scaleY") as (v: number) => void;
+      return (v: number) => {
+        sx(v);
+        sy(v);
+      };
+    });
+    const setAlpha = cards.map((c) => gsap.quickSetter(c, "opacity") as (v: number) => void);
+    const resting = cards.map(() => true);
+    gsap.set(cards, { transformOrigin: "50% 50%", opacity: MIN_OPACITY });
+
+    const wiped = new WeakSet<HTMLElement>();
+    const playWipe = (card: HTMLElement) => {
+      wiped.add(card);
+      const after = card.querySelector<HTMLElement>("[data-after]");
+      const line = card.querySelector<HTMLElement>("[data-wipe-line]");
+      if (!after) return;
+      const tl = gsap.timeline();
+      tl.fromTo(
+        after,
+        { clipPath: "inset(0 100% 0 0)" },
+        { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: "power3.inOut" },
+        0
+      );
+      if (line) {
+        tl.fromTo(
+          line,
+          { x: 0, opacity: 1 },
+          { x: after.offsetWidth, duration: 0.8, ease: "power3.inOut" },
+          0
+        ).set(line, { opacity: 0 });
+      }
     };
 
-    // Reduced motion only: native scroller fallback
-    if (prefersReducedMotion()) {
-      gsap.set(cards, { opacity: 1, clearProps: "transform,clipPath,x,y,rotation" });
-      gsap.set(track, { clearProps: "transform,x" });
-      bindWipes();
-      if (scroller) {
-        const onScroll = () => {
-          const card = cards[0];
-          if (!card) return;
-          const w = card.offsetWidth + 12;
-          const i = Math.round(Math.abs(scroller.scrollLeft) / Math.max(1, w));
-          const next = ((i % PAIR_COUNT) + PAIR_COUNT) % PAIR_COUNT;
-          indexRef.current = next;
-          setIndex(next);
-          if (progressRef.current) {
-            progressRef.current.style.width = `${((next + 1) / PAIR_COUNT) * 100}%`;
+    let lastIdx = -1;
+    let topCard: HTMLElement | null = null;
+    const tick = (_time: number, deltaMs: number) => {
+      const dt = Math.min(deltaMs, 50) / 1000;
+      if (!dragging) state.x += state.dir * speed * state.ts * dt;
+      const x = wrapX(state.x);
+      setX(x);
+
+      let best = Infinity;
+      let bestI = 0;
+      const zone = cardW * 1.2;
+      for (let i = 0; i < cards.length; i++) {
+        const d = Math.abs(centres[i] + x - centre);
+        if (d < best) {
+          best = d;
+          bestI = i;
+        }
+        // Only cards inside the zoom zone get their own layer and per-frame writes
+        if (d >= zone) {
+          if (!resting[i]) {
+            setScale[i](1);
+            setAlpha[i](MIN_OPACITY);
+            cards[i].style.willChange = "";
+            resting[i] = true;
           }
-        };
-        scroller.addEventListener("scroll", onScroll, { passive: true });
-        cleanups.push(() => scroller.removeEventListener("scroll", onScroll));
+          continue;
+        }
+        if (resting[i]) {
+          cards[i].style.willChange = "transform, opacity";
+          resting[i] = false;
+        }
+        const k = 1 - d / zone;
+        setScale[i](1 + ZOOM * k);
+        setAlpha[i](MIN_OPACITY + (1 - MIN_OPACITY) * k);
       }
-      return () => cleanups.forEach((fn) => fn());
-    }
 
-    gsap.set(cards, {
-      x: mobile ? 40 : 140,
-      rotation: mobile ? 0 : 3,
-      clipPath: mobile ? "none" : "inset(0 0 0 100% round 16px)",
-      opacity: 1,
-    });
+      const card = cards[bestI];
+      if (card !== topCard) {
+        if (topCard) topCard.style.zIndex = "";
+        card.style.zIndex = "2";
+        topCard = card;
+      }
+      const slot = bestI % PAIR_COUNT;
+      // Count in drift order: cards arrive from the left in EN/FR, from the right in AR.
+      const idx = state.dir < 0 ? slot : (PAIR_COUNT - slot) % PAIR_COUNT;
+      if (idx !== lastIdx) {
+        lastIdx = idx;
+        writeIndex(idx);
+      }
+      if (best < cardW * 0.6 && !wiped.has(card)) playWipe(card);
+    };
 
-    let loopStarted = false;
-    // Default loop moves R→L. Reverse for EN/FR so cards pass L→R; Arabic keeps R→L.
-    const baseSpeed = mobile ? 0.4 : 0.55;
-    const passLeftToRight = !isRTL;
+    const ramp = (to: number, duration: number) =>
+      gsap.to(state, { ts: to, duration, ease: "power1.inOut", overwrite: "auto" });
 
+    let resumeCall: gsap.core.Tween | null = null;
     const scheduleResume = () => {
-      if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
-      resumeTimer.current = window.setTimeout(() => {
-        const loop = loopRef.current;
-        if (!loop) return;
-        loop.play();
-        gsap.to(loop, { timeScale: baseSpeed, duration: 0.6, overwrite: true });
-      }, 2500);
+      resumeCall?.kill();
+      resumeCall = gsap.delayedCall(2, () => {
+        if (!dragging && !hovering) ramp(1, 0.6);
+      });
     };
 
-    const startLoop = () => {
-      if (loopStarted) return;
-      loopStarted = true;
-      gsap.set(cards, { clearProps: "x,rotation,clipPath" });
-      bindWipes();
-
-      const gap = mobile ? 12 : 16;
-      const loop = horizontalLoop(cards, {
-        speed: baseSpeed,
-        paused: false,
-        repeat: -1,
-        reversed: passLeftToRight,
-        paddingRight: gap,
-        draggable: true,
-        onChange: (_el, i) => {
-          const next = ((i % PAIR_COUNT) + PAIR_COUNT) % PAIR_COUNT;
-          indexRef.current = next;
-          setIndex(next);
-        },
-        onPress: () => {
-          if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
-          gsap.to(loopRef.current, { timeScale: 0, duration: 0.15, overwrite: true });
-        },
-        onRelease: scheduleResume,
-        onThrowComplete: scheduleResume,
-      });
-      loopRef.current = loop;
-      gsap.set(loop, { timeScale: baseSpeed });
-
-      const rampPause = () => gsap.to(loop, { timeScale: 0, duration: 0.6, overwrite: true });
-      const rampPlay = () =>
-        gsap.to(loop, { timeScale: baseSpeed, duration: 0.6, overwrite: true });
-      if (!mobile) {
-        section.addEventListener("pointerenter", rampPause);
-        section.addEventListener("pointerleave", rampPlay);
-      }
-
-      const velocityTick = () => {
-        if (mobile) return;
-        const velocity = getVelocity();
-        if (Math.abs(velocity) < 0.4) return;
-        const boost = gsap.utils.clamp(0.2, 3, baseSpeed + Math.abs(velocity) * 0.05);
-        gsap.to(loop, {
-          timeScale: boost,
-          duration: 0.2,
-          overwrite: true,
-          onComplete: () => {
-            gsap.to(loop, { timeScale: baseSpeed, duration: 0.8, ease: "power2.out" });
-          },
-        });
-      };
-      const velocityId = window.setInterval(velocityTick, 120);
-
-      if (loop.draggable && !mobile) {
-        const d = loop.draggable;
-        const onDrag = () => {
-          const v = d.getVelocity("x");
-          gsap.set(cards, { skewX: gsap.utils.clamp(-6, 6, v / 200) });
-        };
-        const onEnd = () => {
-          gsap.to(cards, { skewX: 0, duration: 0.8, ease: "elastic.out(1, 0.6)" });
-        };
-        d.addEventListener("drag", onDrag);
-        d.addEventListener("throwUpdate", onDrag);
-        d.addEventListener("dragend", onEnd);
-        d.addEventListener("throwcomplete", onEnd);
-        cleanups.push(() => {
-          d.removeEventListener("drag", onDrag);
-          d.removeEventListener("throwUpdate", onDrag);
-          d.removeEventListener("dragend", onEnd);
-          d.removeEventListener("throwcomplete", onEnd);
-        });
-      }
-
-      const progress = progressRef.current;
-      const progressTween = gsap.to(
-        {},
-        {
-          duration: 1,
-          repeat: -1,
-          ease: "none",
-          onUpdate: () => {
-            if (!progress) return;
-            const i = ((loop.current() % PAIR_COUNT) + PAIR_COUNT) % PAIR_COUNT;
-            progress.style.width = `${((i + 1) / PAIR_COUNT) * 100}%`;
-          },
+    const proxy = document.createElement("div");
+    let startX = 0;
+    const [drag] = Draggable.create(proxy, {
+      type: "x",
+      trigger: scroller,
+      inertia: true,
+      allowNativeTouchScrolling: true,
+      zIndexBoost: false,
+      cursor: "inherit",
+      activeCursor: "inherit",
+      onPressInit() {
+        gsap.set(proxy, { x: 0 });
+        startX = state.x;
+      },
+      onPress() {
+        resumeCall?.kill();
+        gsap.killTweensOf(state);
+        state.ts = 0;
+        dragging = true;
+      },
+      onDrag() {
+        state.x = startX + this.x;
+      },
+      onThrowUpdate() {
+        state.x = startX + this.x;
+      },
+      onRelease() {
+        if (!this.isThrowing) {
+          dragging = false;
+          scheduleResume();
         }
-      );
-
-      cleanups.push(() => {
-        if (!mobile) {
-          section.removeEventListener("pointerenter", rampPause);
-          section.removeEventListener("pointerleave", rampPlay);
-        }
-        window.clearInterval(velocityId);
-        if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
-        progressTween.kill();
-        loop.kill();
-        loopRef.current = null;
-      });
-    };
-
-    const waitFirstFour = async () => {
-      const imgs = Array.from(
-        track.querySelectorAll<HTMLImageElement>("[data-card][data-eager] img")
-      );
-      await Promise.all(imgs.map((img) => img.decode().catch(() => undefined)));
-    };
-
-    let enter: gsap.core.Tween | null = null;
-    void waitFirstFour().then(() => {
-      if (mobile) {
-        gsap.set(cards, { x: 0, rotation: 0, clipPath: "none" });
-        startLoop();
-        return;
-      }
-      enter = gsap.to(cards, {
-        x: 0,
-        rotation: 0,
-        clipPath: "inset(0 0 0 0% round 16px)",
-        duration: 1.1,
-        ease: "expo.out",
-        stagger: 0.07,
-        delay: 0.2,
-        scrollTrigger: {
-          trigger: section,
-          start: "top 75%",
-          once: true,
-        },
-        onComplete: startLoop,
-      });
-      cleanups.push(() => {
-        enter?.scrollTrigger?.kill();
-        enter?.kill();
-      });
+      },
+      onThrowComplete() {
+        dragging = false;
+        scheduleResume();
+      },
     });
+    cleanups.push(() => drag.kill());
 
-    const fallback = window.setTimeout(() => {
-      if (!loopRef.current) startLoop();
-    }, 2800);
-    cleanups.push(() => window.clearTimeout(fallback));
-
-    if (cursor && !isTouchDevice() && window.matchMedia("(min-width: 768px)").matches) {
-      gsap.set(cursor, { opacity: 0, scale: 0, x: 0, y: 0 });
-      const xTo = gsap.quickTo(cursor, "x", { duration: 0.4, ease: "power3" });
-      const yTo = gsap.quickTo(cursor, "y", { duration: 0.4, ease: "power3" });
-      const onMove = (e: MouseEvent) => {
-        const r = section.getBoundingClientRect();
-        xTo(e.clientX - r.left - 36);
-        yTo(e.clientY - r.top - 36);
+    if (!mobile) {
+      const enter = () => {
+        hovering = true;
+        resumeCall?.kill();
+        ramp(0, 0.4);
       };
-      const show = () => gsap.to(cursor, { opacity: 1, scale: 1, duration: 0.25 });
-      const hide = () => gsap.to(cursor, { opacity: 0, scale: 0, duration: 0.2 });
-      section.addEventListener("mousemove", onMove);
-      section.addEventListener("mouseenter", show);
-      section.addEventListener("mouseleave", hide);
+      const leave = () => {
+        hovering = false;
+        if (!dragging) ramp(1, 0.4);
+      };
+      scroller.addEventListener("pointerenter", enter);
+      scroller.addEventListener("pointerleave", leave);
       cleanups.push(() => {
-        section.removeEventListener("mousemove", onMove);
-        section.removeEventListener("mouseenter", show);
-        section.removeEventListener("mouseleave", hide);
+        scroller.removeEventListener("pointerenter", enter);
+        scroller.removeEventListener("pointerleave", leave);
       });
     }
 
-    return () => cleanups.forEach((fn) => fn());
-  }, [isRTL, getVelocity, reduced]);
+    const setLayers = (on: boolean) => {
+      track.style.willChange = on ? "transform" : "";
+      if (!on) {
+        cards.forEach((c, i) => {
+          setScale[i](1);
+          setAlpha[i](MIN_OPACITY);
+          c.style.willChange = "";
+          resting[i] = true;
+        });
+      }
+    };
+    const start = () => {
+      if (running) return;
+      running = true;
+      setLayers(true);
+      gsap.ticker.add(tick);
+    };
+    const stop = () => {
+      if (!running) return;
+      running = false;
+      gsap.ticker.remove(tick);
+      setLayers(false);
+    };
+    cleanups.push(observeInView(section, (inView) => (inView ? start() : stop())));
+    cleanups.push(stop);
 
-  const nudge = (dir: number) => {
-    const loop = loopRef.current;
-    if (loop) {
-      if (dir > 0) loop.next({ duration: 0.55, ease: "power2.out" });
-      else loop.previous({ duration: 0.55, ease: "power2.out" });
+    let resizeCall: gsap.core.Tween | null = null;
+    const onResize = () => {
+      resizeCall?.kill();
+      resizeCall = gsap.delayedCall(0.15, measure);
+    };
+    window.addEventListener("resize", onResize);
+    cleanups.push(() => {
+      window.removeEventListener("resize", onResize);
+      resizeCall?.kill();
+    });
+
+    apiRef.current = {
+      nudge: (dir) => {
+        const sign = rtlRef.current ? 1 : -1;
+        gsap.to(state, { x: `+=${step * dir * sign}`, duration: 0.6, ease: "power2.inOut" });
+      },
+      setDirection: (rtl) => {
+        gsap.to(state, { dir: rtl ? -1 : 1, duration: 0.6, ease: "power1.inOut", overwrite: "auto" });
+      },
+    };
+
+    tick(0, 0);
+
+    return () => {
+      cleanups.forEach((fn) => fn());
+      resumeCall?.kill();
+      gsap.killTweensOf(state);
+      gsap.set(cards, { clearProps: "transform,opacity,zIndex" });
+      gsap.set(track, { clearProps: "transform" });
+      apiRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced]);
+
+  // EN/FR pass left → right, AR right → left; ramp through zero on switch.
+  useEffect(() => {
+    apiRef.current?.setDirection(isRTL);
+  }, [isRTL]);
+
+  // Desktop "DRAG" follower
+  useEffect(() => {
+    const section = sectionRef.current;
+    const cursor = cursorRef.current;
+    if (!section || !cursor || isTouchDevice() || !window.matchMedia("(min-width: 768px)").matches) {
       return;
     }
-    const scroller = scrollerRef.current;
-    const card = trackRef.current?.querySelector<HTMLElement>("[data-card]");
-    if (!scroller || !card) return;
-    scroller.scrollBy({
-      left: (card.offsetWidth + 12) * dir * (isRTL ? -1 : 1),
-      behavior: "smooth",
-    });
-  };
+    gsap.set(cursor, { opacity: 0, scale: 0, x: 0, y: 0 });
+    const xTo = gsap.quickTo(cursor, "x", { duration: 0.4, ease: "power3" });
+    const yTo = gsap.quickTo(cursor, "y", { duration: 0.4, ease: "power3" });
+    const onMove = (e: MouseEvent) => {
+      const r = section.getBoundingClientRect();
+      xTo(e.clientX - r.left - 36);
+      yTo(e.clientY - r.top - 36);
+    };
+    const show = () => gsap.to(cursor, { opacity: 1, scale: 1, duration: 0.25 });
+    const hide = () => gsap.to(cursor, { opacity: 0, scale: 0, duration: 0.2 });
+    section.addEventListener("mousemove", onMove);
+    section.addEventListener("mouseenter", show);
+    section.addEventListener("mouseleave", hide);
+    return () => {
+      section.removeEventListener("mousemove", onMove);
+      section.removeEventListener("mouseenter", show);
+      section.removeEventListener("mouseleave", hide);
+    };
+  }, []);
 
-  const dragLabel =
-    language === "ar" ? "اسحب" : language === "fr" ? "GLISSER" : "DRAG";
-  const displayIndex = (index % PAIR_COUNT) + 1;
+  const nudge = (dir: number) => apiRef.current?.nudge(dir);
+
+  const dragLabel = language === "ar" ? "اسحب" : language === "fr" ? "GLISSER" : "DRAG";
+  const copies = reduced ? 1 : 2;
+  const items = Array.from({ length: copies }, (_, c) =>
+    RESULTS_PAIR_ORDER.map((pairIndex, i) => ({ pairIndex, i, key: `${c}-${pairIndex}` }))
+  ).flat();
 
   return (
     <section
@@ -372,7 +397,7 @@ const ResultsSlider = () => {
         </div>
       ) : null}
 
-      <div className="container-tight mb-10 md:mb-14 flex items-end justify-between gap-4">
+      <div className="container-tight mb-8 md:mb-12 flex items-end justify-between gap-4">
         <div className={cn(isRTL && "text-right")}>
           <p className="eyebrow text-paper/60 mb-4">{t.eyebrow[language]}</p>
           <h2 ref={titleRef} className="text-display-xl text-paper max-w-3xl">
@@ -399,48 +424,53 @@ const ResultsSlider = () => {
         </div>
       </div>
 
-      {/* Track is always LTR: horizontalLoop measures offsetLeft and breaks under dir=rtl */}
+      {/* Track is always LTR so offsets stay positive; drift direction comes from the engine */}
       <div
         ref={scrollerRef}
         dir="ltr"
         className={cn(
           "w-full",
-          reduced && "overflow-x-auto overscroll-x-contain scrollbar-none"
+          reduced
+            ? "overflow-x-auto overscroll-x-contain scrollbar-none snap-x snap-mandatory"
+            : "[contain:layout_paint]"
         )}
-        style={reduced ? { WebkitOverflowScrolling: "touch", touchAction: "pan-x pan-y" } : undefined}
+        style={reduced ? { WebkitOverflowScrolling: "touch" } : undefined}
       >
         <div
           ref={trackRef}
           dir="ltr"
-          className={cn(
-            "flex px-[var(--inset-frame)] w-max",
-            "max-md:gap-3 md:gap-4",
-            reduced && "max-md:snap-x max-md:snap-mandatory"
-          )}
+          className="relative flex w-max px-[var(--inset-frame)] py-4 md:py-6 gap-3 md:gap-4 [--pair-w:118px] md:[--pair-w:200px]"
         >
-          {RESULTS_PAIR_ORDER.map((pairIndex, i) => (
-            <ResultCard
-              key={pairIndex}
-              pairIndex={pairIndex}
-              before={photoSrc(pairIndex, "before")}
-              after={photoSrc(pairIndex, "after")}
-              beforeLabel={t.before[language]}
-              afterLabel={t.after[language]}
-              isRTL={isRTL}
-              reduced={reduced}
-              eager={i < 4 || lateReady}
-              priority={i < 4}
-            />
-          ))}
+          {items.map(({ pairIndex, i, key }) => {
+            const early = i < 4 || i >= PAIR_COUNT - 4;
+            return (
+              <ResultCard
+                key={key}
+                pairIndex={pairIndex}
+                before={photoSrc(pairIndex, "before")}
+                after={photoSrc(pairIndex, "after")}
+                beforeLabel={t.before[language]}
+                afterLabel={t.after[language]}
+                isRTL={isRTL}
+                reduced={reduced}
+                eager={early || lateReady}
+                priority={i < 4}
+              />
+            );
+          })}
         </div>
       </div>
 
-      <div className="container-tight mt-8 flex items-center gap-4">
-        <p className="font-label text-[12px] tracking-[0.14em] text-paper/70 tabular-nums">
-          {String(displayIndex).padStart(2, "0")} / {String(PAIR_COUNT).padStart(2, "0")}
+      <div className="container-tight mt-6 md:mt-8 flex items-center gap-4">
+        <p className="font-label text-[12px] tracking-[0.14em] text-paper/70 tabular-nums" dir="ltr">
+          <span ref={counterRef}>01</span> / {pad2(PAIR_COUNT)}
         </p>
         <div className="flex-1 h-[2px] bg-paper/15 overflow-hidden rounded-full">
-          <div ref={progressRef} className="h-full bg-paper w-[6%]" />
+          <div
+            ref={progressRef}
+            className={cn("h-full w-full bg-paper", isRTL ? "origin-right" : "origin-left")}
+            style={{ transform: `scaleX(${1 / PAIR_COUNT})` }}
+          />
         </div>
       </div>
     </section>
@@ -493,14 +523,8 @@ const ResultCard = ({
   return (
     <article
       data-card
-      data-eager={priority ? "" : undefined}
-      className="snap-start shrink-0 overflow-hidden rounded-[16px] bg-ink-2"
-      style={
-        {
-          ["--pair-w"]: "clamp(118px, 30vw, 200px)",
-          width: "calc(2 * var(--pair-w) + 2px)",
-        } as CSSProperties
-      }
+      className="relative snap-center shrink-0 overflow-hidden rounded-[16px] bg-ink-2"
+      style={{ width: "calc(2 * var(--pair-w) + 2px)" } as CSSProperties}
     >
       <div className={cn("flex", isRTL && "flex-row-reverse")}>
         {isRTL ? (
@@ -544,29 +568,22 @@ const PhotoSlot = ({
 
   if (!eager) {
     return (
-      <div
-        className="relative bg-ink-2"
-        style={{ width: "var(--pair-w, 118px)", aspectRatio: "3 / 4" }}
-      />
+      <div className="relative bg-ink-2" style={{ width: "var(--pair-w, 118px)", aspectRatio: "3 / 4" }} />
     );
   }
 
   return (
     <div
       className="relative overflow-hidden bg-ink-2"
-      style={{ width: "var(--pair-w, 118px)", aspectRatio: "3 / 4", maxWidth: "240px" }}
+      style={{ width: "var(--pair-w, 118px)", aspectRatio: "3 / 4" }}
     >
-      <div
-        data-after={wipe ? "" : undefined}
-        className="absolute inset-0"
-        style={{ clipPath: "inset(0 0% 0 0)" }}
-      >
+      <div data-after={wipe ? "" : undefined} className="absolute inset-0" style={{ clipPath: "inset(0 0% 0 0)" }}>
         {!failed ? (
           <img
             src={href}
             alt=""
-            width={118}
-            height={157}
+            width={200}
+            height={267}
             className="absolute inset-0 h-full w-full object-cover object-top"
             style={{ opacity: visible ? 1 : 0 }}
             loading="eager"
@@ -587,17 +604,14 @@ const PhotoSlot = ({
       {wipe ? (
         <div
           data-wipe-line
-          className="absolute top-0 bottom-0 w-[2px] bg-crimson z-[2] pointer-events-none opacity-0"
-          style={{ left: 0 }}
+          className="absolute top-0 bottom-0 left-0 w-[2px] bg-crimson z-[2] pointer-events-none opacity-0"
           aria-hidden
         />
       ) : null}
       <span
         className={cn(
           "absolute top-2 start-2 z-[3] font-label text-[10px] font-semibold tracking-[0.12em] uppercase px-2 py-1",
-          tone === "after"
-            ? "bg-crimson text-paper"
-            : "bg-ink/85 text-paper border border-paper/20"
+          tone === "after" ? "bg-crimson text-paper" : "bg-ink/85 text-paper border border-paper/20"
         )}
       >
         {label}
