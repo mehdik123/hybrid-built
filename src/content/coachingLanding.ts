@@ -43,6 +43,11 @@ const rawLanding = {
       ar: "",
       fr: "Je lis chaque candidature moi-même.",
     } as Localized,
+    productsLink: {
+      en: "Not ready for coaching? See the Hybrid Build",
+      ar: "مازال ما واجدش للـ coaching؟ شوف Hybrid Build",
+      fr: "Pas prêt pour le coaching? Voir le Hybrid Build",
+    } as Localized,
   },
 
   audience: {
@@ -106,9 +111,9 @@ const rawLanding = {
     voice: {
       tag: { en: "The coaching experience", ar: "من كلامهم", fr: "L’expérience coaching" } as Localized,
       title: {
-        en: "More than a before & after.",
-        ar: "ماشي غير صور قبل وبعد.",
-        fr: "Plus qu’un avant / après.",
+        en: "MY CLIENTS, IN THEIR WORDS",
+        ar: "كلامي على الزبناء، بكلماتهم",
+        fr: "MES CLIENTS, AVEC LEURS MOTS",
       } as Localized,
       line: {
         en: "A client on the plan, the check-ins, and what the work actually felt like.",
@@ -122,56 +127,6 @@ const rawLanding = {
       } as Localized,
       cta: { en: "Watch the client story", ar: "شوف رأيهم", fr: "Voir l’histoire client" } as Localized,
     },
-    cases: [
-      {
-        name: { en: "Karim", ar: "كريم", fr: "Karim" },
-        profession: { en: "Freelancer, 29", ar: "Freelancer، عندو 29 عام", fr: "Freelance, 29" },
-        timeframe: { en: "12 weeks", ar: "12 سيمانة", fr: "12 semaines" },
-        result: {
-          en: "Built a dense look on three weekly sessions while scaling client work.",
-          ar: "زاد القوة وبنى جسم متكامل، غير بـ 3 حصص فالسيمانة، وبنفس الوقت بقى مركز على تطوير الـ business ديالو.",
-          fr: "Physique dense sur trois séances par semaine en développant son activité.",
-        },
-        beforeImg: "/transformation-4-before.png",
-        afterImg: "/transformation-4-after.png",
-      },
-      {
-        name: { en: "Sara", ar: "سارة", fr: "Sara" },
-        profession: { en: "New mother, 32", ar: "أم جديدة، عندها 32 عام", fr: "Jeune maman, 32" },
-        timeframe: { en: "10 weeks", ar: "10 سيمانات", fr: "10 semaines" },
-        result: {
-          en: "Got strong and lean again without pretending she had a student schedule.",
-          ar: "رجعات للقوة والـ fitness ديالها، ولقات routine تقدر تواظب عليها بلا ما تقلب حياتها كاملة.",
-          fr: "Force et sèche retrouvées, sans faire comme si elle avait un emploi du temps d’étudiante.",
-        },
-        beforeImg: "/transformation-2-before.png",
-        afterImg: "/transformation-2-after.png",
-      },
-      {
-        name: { en: "Youssef", ar: "يوسف", fr: "Youssef" },
-        profession: { en: "Business owner, 38", ar: "مول business، عندو 38 عام", fr: "Chef d’entreprise, 38" },
-        timeframe: { en: "16 weeks", ar: "16 سيمانة", fr: "16 semaines" },
-        result: {
-          en: "Went from inconsistent travel training to a complete, capable physique.",
-          ar: "من training ماشي منتظم بسبب السفر، ولى عندو routine واضحة وبنى جسم متكامل وقوي.",
-          fr: "D’un training de voyage irrégulier à un physique complet et capable.",
-        },
-        beforeImg: "/transformation-3-before.png",
-        afterImg: "/transformation-3-after.png",
-      },
-      {
-        name: { en: "Leila", ar: "ليلى", fr: "Leila" },
-        profession: { en: "Young professional, 27", ar: "موظفة شابة، عندها 27 عام", fr: "Jeune pro, 27" },
-        timeframe: { en: "8 weeks", ar: "8 سيمانات", fr: "8 semaines" },
-        result: {
-          en: "Finally had a plan that matched the same standard she brings to her career.",
-          ar: "ولات عندها plan واضح ومنظم، بنفس الجدية اللي كتتعامل بها مع الخدمة ديالها.",
-          fr: "Enfin un plan au même standard que celui qu’elle impose à sa carrière.",
-        },
-        beforeImg: "/transformation-7-before.png",
-        afterImg: "/transformation-7-after.png",
-      },
-    ],
   },
 
   process: {
@@ -387,7 +342,7 @@ const rawLanding = {
           ar: "برنامج Hybrid لمدة 8 سيمانات، مع meal plans و tracker. كتخلص عليه مرة وحدة وكيبقى عندك.",
           fr: "Corps aesthetic: musculation + calisthenics. Semaine par semaine dans l’app, avec progressive overload automatique.",
         },
-        price: { en: "$24 / 240 درهم", ar: "$24 / 240 درهم", fr: "$24 / 240 درهم" },
+        price: { en: "240 درهم / $24", ar: "240 درهم / $24", fr: "240 درهم / $24" },
         compareAt: { en: "$34", ar: "$34", fr: "34 $" },
         priceNote: {
           en: "One-time purchase",
@@ -395,9 +350,9 @@ const rawLanding = {
           fr: "Achat unique",
         },
         cta: {
-          en: "Get the program",
-          ar: "اكتشف شنو فيه",
-          fr: "Obtenir le programme",
+          en: "See the program",
+          ar: "شوف البرنامج",
+          fr: "Voir le programme",
         },
         details: {
           en: "A self-guided bodybuilding and calisthenics program, available in Arabic and English. Choose a 3, 4 or 5-day schedule, follow your workouts in the app and log each week. Progressive overload updates automatically for the next week.",

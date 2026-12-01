@@ -46,6 +46,7 @@ const SocialProofStrip = () => {
   return (
     <section
       ref={ref}
+      data-nav-theme="dark"
       className="relative border-y border-white/[0.08] bg-ink"
       aria-label={line}
     >

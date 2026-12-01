@@ -48,6 +48,7 @@ const OfferSection = () => {
     <section
       id="offer"
       ref={rootRef}
+      data-nav-theme="dark"
       className="relative bg-ink border-t border-white/[0.08] overflow-hidden"
     >
       <div className={`section-padding max-w-[900px] ${isRTL ? "mr-0 ml-auto text-right" : ""}`}>

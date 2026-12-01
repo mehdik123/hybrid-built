@@ -1,55 +1,119 @@
-import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
 import { Instagram } from "lucide-react";
 import { useLanguage } from "@/contexts/AppContext";
 import { translations } from "@/lib/translations";
-import { BRAND_NAME, IG_PROFILE_URL } from "@/lib/constants";
+import { BRAND_NAME, IG_DM_URL, IG_PROFILE_URL } from "@/lib/constants";
+import PillButton from "@/components/PillButton";
+import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
+import { gsap, prefersReducedMotion, registerGsap } from "@/lib/gsap";
+import { cn } from "@/lib/utils";
 
 const Footer = () => {
   const { language, isRTL } = useLanguage();
   const t = translations.footer;
+  const { scrollTo } = useSmoothScroll();
+  const streakRef = useRef<SVGSVGElement>(null);
 
-  const socialLinks = [
-    { icon: Instagram, label: "Instagram", href: IG_PROFILE_URL },
-  ];
+  useEffect(() => {
+    registerGsap();
+    const el = streakRef.current;
+    if (!el || prefersReducedMotion()) return;
+    const tween = gsap.fromTo(
+      el,
+      { clipPath: "inset(0 100% 0 0)" },
+      {
+        clipPath: "inset(0 0% 0 0)",
+        duration: 1.4,
+        ease: "expo.out",
+        scrollTrigger: { trigger: el, start: "top 90%", once: true },
+      }
+    );
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+    };
+  }, []);
 
   return (
-    <footer className="py-12 md:py-16 border-t border-white/[0.06] bg-ink">
-      <div className="container-tight px-4 md:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-50px" }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className={`text-center ${isRTL ? "rtl" : ""}`}
-        >
-          <h3 className="font-display text-xl md:text-2xl uppercase mb-8 text-foreground">
-            {t.title1[language]}{" "}
-            <span className="text-red-br">{t.title2[language]}</span>
-          </h3>
+    <footer
+      data-nav-theme="dark"
+      className="surface-footer relative overflow-hidden pt-10 md:pt-12 pb-10 border-t border-line-dark"
+    >
+      <svg
+        ref={streakRef}
+        className="pointer-events-none absolute inset-0 w-full h-full"
+        viewBox="0 0 1200 400"
+        preserveAspectRatio="none"
+        aria-hidden
+      >
+        <defs>
+          <linearGradient id="streak" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stopColor="rgba(231,230,226,0)" />
+            <stop offset="70%" stopColor="rgba(231,230,226,0.18)" />
+            <stop offset="100%" stopColor="rgba(231,230,226,0.25)" />
+          </linearGradient>
+        </defs>
+        <path d="M40 360 L980 40" stroke="url(#streak)" strokeWidth="1.5" fill="none" />
+        <g transform="translate(980 40)">
+          {Array.from({ length: 8 }).map((_, i) => {
+            const a = (i / 8) * Math.PI * 2;
+            return (
+              <line
+                key={i}
+                x1={0}
+                y1={0}
+                x2={Math.cos(a) * 28}
+                y2={Math.sin(a) * 28}
+                stroke="rgba(231,230,226,0.35)"
+                strokeWidth="1"
+              />
+            );
+          })}
+        </g>
+      </svg>
 
-          <div className={`flex justify-center gap-px bg-white/[0.06] inline-flex mx-auto mb-8 ${isRTL ? "flex-row-reverse" : ""}`}>
-            {socialLinks.map((social) => (
-              <a
-                key={social.label}
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="touch-target w-12 h-12 bg-ink flex items-center justify-center text-muted-foreground hover:text-red-br transition-colors"
-                aria-label={social.label}
-              >
-                <social.icon className="w-5 h-5" />
-              </a>
-            ))}
+      <div className="container-tight px-5 md:px-8 relative z-10">
+        <div className={cn("flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12", isRTL && "md:flex-row-reverse")}>
+          <PillButton href={IG_DM_URL} label={language === "en" ? "Apply for coaching" : language === "fr" ? "Postuler au coaching" : "بدا معايا"} variant="glass" className="!border-crimson !text-crimson-ui" target="_blank" rel="noopener noreferrer" />
+          <button
+            type="button"
+            onClick={() => scrollTo(0, { duration: 1.4 })}
+            className="h-14 w-14 rounded-full border border-paper/40 text-paper font-label text-[10px] uppercase tracking-wider self-start md:self-auto"
+            aria-label="Back to top"
+          >
+            Top
+          </button>
+        </div>
+
+        <div className={cn("text-center", isRTL && "rtl")}>
+          <h3 className="text-display-m text-paper mb-6">
+            {t.title1[language]}{" "}
+            <span className="text-crimson-ui">{t.title2[language]}</span>
+          </h3>
+          <p className="text-body-s text-paper/55 mb-8 max-w-md mx-auto">
+            {language === "en"
+              ? "Questions? DM me anytime."
+              : language === "fr"
+                ? "Des questions? Envoie-moi un DM."
+                : "عندك سؤال؟ صيفط ليا DM."}
+          </p>
+
+          <div className={cn("flex justify-center gap-3 mb-10", isRTL && "flex-row-reverse")}>
+            <a
+              href={IG_PROFILE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="h-11 w-11 rounded-full border border-paper/25 text-paper flex items-center justify-center hover:bg-paper hover:text-ink transition-colors"
+              aria-label="Instagram"
+            >
+              <Instagram className="h-4 w-4" />
+            </a>
           </div>
 
-          <p className="font-editorial text-sm text-muted-foreground mb-6">{t.questions[language]}</p>
-
-          <div className="hairline max-w-xs mx-auto mb-6" />
-
-          <p className="font-editorial text-xs text-muted-foreground/70">
-            © {new Date().getFullYear()} {BRAND_NAME} · {t.rights[language]}
+          <p className="font-label text-[11px] uppercase tracking-[0.14em] text-paper/40">
+            © 2026 {BRAND_NAME}
           </p>
-        </motion.div>
+        </div>
       </div>
     </footer>
   );

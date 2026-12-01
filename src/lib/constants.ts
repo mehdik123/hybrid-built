@@ -25,8 +25,8 @@ export const BRAND_NAME = "EL MEHDI KAMAL";
 export const SITE_URL = "https://mehdikamel.com";
 
 /**
- * Editorial photography — one distinct Mehdi image per surface.
- * Do not reuse the same path on multiple primary sections.
+ * Editorial photography — one distinct Mehdi image per coaching surface.
+ * Do not reuse the same path on multiple primary coaching sections.
  */
 export const ASSETS = {
   logo: "/logo.png",
@@ -35,8 +35,16 @@ export const ASSETS = {
   pathFreeTool: "/testimonial-cover.jpg",
   heroCoaching: "/hero-placeholder.jpg",
   heroVideo: "/hero-bg.mp4",
+  /** Hero video poster only (also in src/assets for bundling). */
   heroPoster: "/hero-poster.jpg",
-  aboutPortrait: "/hero-placeholder-v2.jpg",
+  /** Pinned statement centre card */
+  statementPortrait: "/hero-placeholder.jpg",
+  /** Offer / how-it-works portrait */
+  offerPortrait: "/about-me.jpg",
+  /** Who I am story card */
+  storyPortrait: "/about-me.jpg",
+  /** Final CTA background */
+  finalCtaPortrait: "/hero-fallback.jpg",
   identityPortrait: "/about-me.jpg",
   productsHero: "/testimonial-cover.jpg",
   freeToolHero: "/hero-fallback.jpg",
@@ -45,11 +53,13 @@ export const ASSETS = {
   hybridCover: "/hybrid-training-cover.jpg",
   hybridCoverEn: "/hybrid-cover-en.jpg",
   hybridCoverDarija: "/hybrid-cover-darija.jpg",
-  mehdiTransformBefore: "/transformation-11-before.png",
-  mehdiTransformAfter: "/transformation-11-after.png",
-  finalCtaPortrait: "/about-me.jpg",
-  testimonialCover: "/testimonial-cover.jpg",
+  /** Client pair 11 — not Mehdi (blurred face). Confirm with owner. */
+  clientTransform11Before: "/transformation-11-before.png",
+  clientTransform11After: "/transformation-11-after.png",
+  /** Frame from testimonial-video at ~2s (client). Not Mehdi cover. */
+  testimonialCover: "/testimonial-frame-2s.jpg",
   testimonialVideo: "/testimonial-video.mp4",
+  testimonialVideoWebm: "/testimonial-video.webm",
   appHome: "/app-home.jpg",
   appTrain: "/app-train.jpg",
   appWarmup: "/app-warmup-v1.jpg",
@@ -57,9 +67,28 @@ export const ASSETS = {
   appNutrition: "/app-nutrition-v2.jpg",
   appWeight: "/app-weight.jpg",
   appPhotos: "/app-photos-v4.jpg",
+  hybridAppHome: "/hybrid-app-home.png",
+  hybridAppWeek: "/hybrid-app-week.png",
+  hybridAppSession: "/hybrid-app-session.png",
   heroFallback: "/hero-fallback.jpg",
   heroPlaceholderAlt: "/hero-placeholder-v2.jpg",
+  /** @deprecated aliases kept for non-coaching pages */
+  aboutPortrait: "/hero-placeholder-v2.jpg",
 } as const;
+
+/** App screens for the pinned statement grid (10 tiles around centre). */
+export const STATEMENT_APP_SCREENS = [
+  ASSETS.appHome,
+  ASSETS.appTrain,
+  ASSETS.appWarmup,
+  ASSETS.appCardio,
+  ASSETS.appNutrition,
+  ASSETS.appWeight,
+  ASSETS.appPhotos,
+  ASSETS.hybridAppHome,
+  ASSETS.hybridAppWeek,
+  ASSETS.hybridAppSession,
+] as const;
 
 /** Instagram reel used for the in-page video testimonial */
 export const TESTIMONIAL_REEL_URL =

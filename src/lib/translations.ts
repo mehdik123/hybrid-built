@@ -159,58 +159,12 @@ const rawTranslations = {
     before: { en: "BEFORE", ar: "قبل", fr: "AVANT" },
     after: { en: "AFTER", ar: "بعد", fr: "APRÈS" },
     viewAll: { en: "See all results", ar: "شوف كل النتائج", fr: "Voir tous les résultats" },
-    testimonials: [
-      {
-        name: { en: "ALEX", ar: "يوسف", fr: "ALEX" },
-        quote: { en: "+10 lbs muscle. First muscle-up.", ar: "+5 كيلو عضل. أول ماصل-أب.", fr: "+5 kg muscle. Premier muscle-up." },
-      },
-      {
-        name: { en: "SARAH", ar: "سارة", fr: "SARAH" },
-        quote: { en: "Stronger and leaner. Best shape of my life.", ar: "أقوى وأخف. أحسن فورمة فحياتي.", fr: "Plus forte et sèche. Meilleure forme de ma vie." },
-      },
-      {
-        name: { en: "MOHAMED", ar: "محمد", fr: "MOHAMED" },
-        quote: { en: "Skinny to dense. Nutrition made it simple.", ar: "من ضعيف لكثيف. التغذية سهلاتها.", fr: "De maigre à dense. Nutrition simplifiée." },
-      },
-      {
-        name: { en: "KARIM", ar: "كريم", fr: "KARIM" },
-        quote: { en: "+40 kg squat. First front lever.", ar: "+40 كيلو سكوات. أول فرونت ليفر.", fr: "+40 kg squat. Premier front lever." },
-      },
-      {
-        name: { en: "OMAR", ar: "عمر", fr: "OMAR" },
-        quote: { en: "I used to skip sessions. Now I don't.", ar: "كنت كنفيّت الحصص. دابا لا.", fr: "Je ratais des séances. Plus maintenant." },
-      },
-      {
-        name: { en: "ADAM", ar: "أدم", fr: "ADAM" },
-        quote: { en: "Strength and aesthetics. Same block.", ar: "قوة وشكل. نفس البلوك.", fr: "Force et esthétique. Même bloc." }
-      },
-      {
-        name: { en: "HAJAR", ar: "هاجر", fr: "HAJAR" },
-        quote: { en: "−8 kg. Stronger than before.", ar: "−8 كيلو. أقوى من قبل.", fr: "−8 kg. Plus forte qu'avant." }
-      },
-      {
-        name: { en: "YASSINE", ar: "ياسين", fr: "YASSINE" },
-        quote: { en: "+20 kg bench.", ar: "+20 كيلو بنش.", fr: "+20 kg bench." }
-      },
-      {
-        name: { en: "LEILA", ar: "ليلى", fr: "LEILA" },
-        quote: { en: "Clear plan. I finally stuck to it.", ar: "برنامج واضح. أخيراً تبعتو.", fr: "Plan clair. J'ai enfin tenu." }
-      },
-      {
-        name: { en: "DRISS", ar: "إدريس", fr: "DRISS" },
-        quote: { en: "Best money I spent on myself.", ar: "أحسن فلوس صرفتها على راسي.", fr: "Meilleur argent dépensé sur moi." }
-      },
-      {
-        name: { en: "MEHDI", ar: "المهدي", fr: "MEHDI" },
-        quote: {
-          en: "−8 kg / 16 weeks. Hybrid system.",
-          ar: "−8 كيلو / 16 سيمانة.",
-          fr: "−8 kg / 16 semaines."
-        },
-        imageBefore: "/transformation-11-before.png",
-        imageAfter: "/transformation-11-after.png"
-      }
-    ],
+    testimonials: [] as Array<{
+      name: { en: string; ar: string; fr: string };
+      quote: { en: string; ar: string; fr: string };
+      imageBefore?: string;
+      imageAfter?: string;
+    }>,
     cta: { en: "DM ME 'COACHING'", ar: "راسلني 'COACHING'", fr: "DM MOI 'COACHING'" }
   },
 

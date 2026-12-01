@@ -1,11 +1,15 @@
-import { isolateLatin } from "@/lib/bidi";
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useLanguage } from "@/contexts/AppContext";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { isolateLatin } from "@/lib/bidi";
+import { useLanguage } from "@/contexts/AppContext";
 import { ASSETS, BRAND_NAME, IG_DM_URL, IG_PROFILE_URL } from "@/lib/constants";
 import LanguageToggle from "@/components/LanguageToggle";
-import MagneticCTA from "@/components/motion/MagneticCTA";
+import PillButton from "@/components/PillButton";
+import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
+import { useNavChrome } from "@/hooks/useNavChrome";
+import { gsap, prefersReducedMotion, registerGsap } from "@/lib/gsap";
+import { cn } from "@/lib/utils";
+import type { SurfaceTheme } from "@/lib/tokens";
 
 type HeaderVariant = "brand" | "coaching" | "product";
 
@@ -13,12 +17,20 @@ interface HeaderProps {
   variant?: HeaderVariant;
 }
 
+type NavLink =
+  | { label: string; href: string }
+  | { label: string; to: string };
+
 const Header = ({ variant }: HeaderProps) => {
-  const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { language, isRTL } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
+  const { scrollTo } = useSmoothScroll();
+  const headerRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuLinksRef = useRef<HTMLElement>(null);
+  const { theme } = useNavChrome(headerRef);
 
   const resolvedVariant: HeaderVariant =
     variant ??
@@ -30,30 +42,26 @@ const Header = ({ variant }: HeaderProps) => {
 
   const isCoachingPage = resolvedVariant === "coaching";
 
-  const coachingLinks = [
+  const coachingLinks: NavLink[] = [
     {
       label: language === "en" ? "Results" : language === "fr" ? "Résultats" : "النتائج",
       href: "#proof",
-    },
-    {
-      label: language === "en" ? "The app" : language === "fr" ? "L’app" : "التطبيق",
-      href: "#app",
     },
     {
       label: language === "en" ? "Coaching" : language === "fr" ? "Coaching" : isolateLatin("الـ coaching"),
       href: "#offer",
     },
     {
-      label: language === "en" ? "Process" : language === "fr" ? "Process" : "كيفاش نخدمو",
-      href: "#process",
-    },
-    {
       label: language === "en" ? "Products" : language === "fr" ? "Produits" : "Products",
       href: "#products",
     },
+    {
+      label: language === "en" ? "FAQ" : language === "fr" ? "FAQ" : "الأسئلة",
+      href: "#faq",
+    },
   ];
 
-  const productLinks = [
+  const productLinks: NavLink[] = [
     { label: language === "en" ? "Home" : language === "fr" ? "Accueil" : "الرئيسية", to: "/" },
     {
       label: language === "en" ? "Checkout" : language === "fr" ? "Paiement" : "الخلاص",
@@ -65,12 +73,11 @@ const Header = ({ variant }: HeaderProps) => {
 
   const applyLabel =
     language === "en" ? "Apply" : language === "fr" ? "Postuler" : "بدا معايا";
+  const menuLabel = language === "ar" ? "القائمة" : "Menu";
+  const closeLabel = language === "ar" ? "إغلاق" : language === "fr" ? "Fermer" : "Close";
 
-  useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 24);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  const onPaper = theme === "light" && !isMenuOpen;
+  const tone: SurfaceTheme = onPaper ? "light" : theme;
 
   useEffect(() => {
     document.body.style.overflow = isMenuOpen ? "hidden" : "";
@@ -79,13 +86,50 @@ const Header = ({ variant }: HeaderProps) => {
     };
   }, [isMenuOpen]);
 
+  useEffect(() => {
+    if (!isMenuOpen || !menuRef.current) return;
+    registerGsap();
+    const menu = menuRef.current;
+    const reduced = prefersReducedMotion();
+
+    if (reduced) {
+      gsap.set(menu, { opacity: 1, clipPath: "none" });
+      return;
+    }
+
+    const origin = isRTL ? "top left" : "top right";
+    gsap.fromTo(
+      menu,
+      { clipPath: `circle(0% at ${origin})` },
+      {
+        clipPath: `circle(150% at ${origin})`,
+        duration: 0.9,
+        ease: "expo.inOut",
+      }
+    );
+
+    const links = menu.querySelectorAll<HTMLElement>("[data-menu-link]");
+    gsap.fromTo(
+      links,
+      { yPercent: 110, opacity: 0 },
+      {
+        yPercent: 0,
+        opacity: 1,
+        duration: 1.1,
+        ease: "power4.out",
+        stagger: 0.08,
+        delay: 0.25,
+      }
+    );
+  }, [isMenuOpen, isRTL]);
+
   const handleHashClick = (href: string) => {
     const onCoachingHome =
       location.pathname === "/" || location.pathname === "/coaching";
     const onProduct = location.pathname === "/hybrid-build";
 
     if ((isCoachingPage && onCoachingHome) || (resolvedVariant === "product" && onProduct)) {
-      document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
+      scrollTo(href, { duration: 1.4 });
     } else if (isCoachingPage) {
       navigate("/" + href);
     } else if (resolvedVariant === "product") {
@@ -96,136 +140,244 @@ const Header = ({ variant }: HeaderProps) => {
     setIsMenuOpen(false);
   };
 
+  const closeMenu = () => {
+    if (!menuRef.current || prefersReducedMotion()) {
+      setIsMenuOpen(false);
+      return;
+    }
+    const origin = isRTL ? "top left" : "top right";
+    gsap.to(menuRef.current, {
+      clipPath: `circle(0% at ${origin})`,
+      duration: 0.55,
+      ease: "expo.inOut",
+      onComplete: () => setIsMenuOpen(false),
+    });
+  };
+
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-[90] mix-blend-normal">
+      <header
+        ref={headerRef}
+        className="site-header fixed z-[90] pointer-events-none"
+        data-nav-tone={tone}
+        style={{
+          top: "var(--inset-frame)",
+          left: "var(--inset-frame)",
+          right: "var(--inset-frame)",
+        }}
+      >
         <div
-          className={`transition-colors duration-300 ${
-            isScrolled || isMenuOpen ? "bg-ink/90 backdrop-blur-md" : "bg-transparent"
-          }`}
+          className={cn(
+            "pointer-events-auto rounded-media transition-[background,color,backdrop-filter] duration-300",
+            onPaper
+              ? "bg-paper/92 text-ink backdrop-blur-[12px]"
+              : "bg-transparent text-paper"
+          )}
         >
+          {/* Hero top gradient when over dark video */}
+          {!onPaper && (
+            <div
+              className="pointer-events-none absolute inset-x-0 -top-[var(--inset-frame)] h-28 -z-10"
+              style={{
+                background: "linear-gradient(to bottom, rgba(10,10,10,0.55), transparent)",
+              }}
+              aria-hidden
+            />
+          )}
+
           <div
-            className={`container-tight px-5 md:px-8 py-4 md:py-5 flex items-center justify-between gap-4 ${
-              isRTL ? "flex-row-reverse" : ""
-            }`}
+            className={cn(
+              "flex items-center justify-between gap-3 px-3 py-3 md:px-5 md:py-3.5",
+              isRTL && "flex-row-reverse"
+            )}
           >
-            <Link to="/" className="relative z-[91] flex items-center gap-3 shrink-0 group">
-              <img src={ASSETS.logo} alt={BRAND_NAME} className="h-9 w-auto" />
-              <span className="hidden md:block font-impact text-sm tracking-[0.12em] text-white/90 group-hover:text-white transition-colors">
+            <Link
+              to="/"
+              className={cn(
+                "relative z-[91] flex items-center gap-2.5 shrink-0 group",
+                isRTL && "flex-row-reverse"
+              )}
+            >
+              <img src={ASSETS.logo} alt={BRAND_NAME} className="h-8 w-auto md:h-9" />
+              <span
+                className={cn(
+                  "hidden lg:block font-display text-[11px] tracking-[0.14em]",
+                  onPaper ? "text-ink/80 group-hover:text-ink" : "text-paper/90 group-hover:text-paper"
+                )}
+              >
                 {BRAND_NAME}
               </span>
             </Link>
 
-            <div className={`flex items-center gap-4 md:gap-6 ${isRTL ? "flex-row-reverse" : ""}`}>
-              <LanguageToggle size="sm" />
+            {/* Centre anchors — desktop */}
+            <nav
+              className={cn(
+                "hidden md:flex items-center gap-6 lg:gap-8 absolute left-1/2 -translate-x-1/2",
+                isRTL && "flex-row-reverse"
+              )}
+              aria-label="Primary"
+            >
+              {navLinks.map((link, i) => {
+                const label = link.label;
+                if ("to" in link) {
+                  return (
+                    <Link
+                      key={link.to + i}
+                      to={link.to}
+                      className={cn(
+                        "font-label text-[14px] font-medium tracking-[0.08em] uppercase transition-opacity hover:opacity-80",
+                        onPaper ? "text-ink" : "text-paper"
+                      )}
+                    >
+                      {label}
+                    </Link>
+                  );
+                }
+                return (
+                  <button
+                    key={link.href + i}
+                    type="button"
+                    onClick={() => handleHashClick(link.href)}
+                    className={cn(
+                      "font-label text-[14px] font-medium tracking-[0.08em] uppercase transition-opacity hover:opacity-80",
+                      onPaper ? "text-ink" : "text-paper"
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className={cn("flex items-center gap-3 md:gap-4", isRTL && "flex-row-reverse")}>
+              <LanguageToggle size="sm" tone={onPaper ? "ink" : "paper"} />
+
               {isCoachingPage ? (
-                <MagneticCTA
+                <PillButton
                   href={IG_DM_URL}
-                  className="btn-primary-cta !py-2.5 !px-4 !text-[11px] hidden sm:inline-flex"
-                >
-                  {applyLabel}
-                </MagneticCTA>
+                  label={applyLabel}
+                  variant={onPaper ? "ink" : "glass"}
+                  className="!py-2.5 !px-4 !text-[11px] hidden sm:inline-flex"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
               ) : (
                 <Link
                   to="/"
-                  className="btn-primary-cta !py-2.5 !px-4 !text-[11px] hidden sm:inline-flex"
+                  className={cn(
+                    "btn-pill !py-2.5 !px-4 !text-[11px] hidden sm:inline-flex",
+                    onPaper ? "btn-pill--ink" : "btn-pill--glass"
+                  )}
                 >
-                  {applyLabel}
+                  <span className="btn-pill__label">
+                    <span>{applyLabel}</span>
+                    <span>{applyLabel}</span>
+                  </span>
                 </Link>
               )}
+
               <button
                 type="button"
-                onClick={() => setIsMenuOpen((v) => !v)}
-                className="btn-menu relative z-[91] px-1"
+                onClick={() => (isMenuOpen ? closeMenu() : setIsMenuOpen(true))}
+                className={cn(
+                  "relative z-[91] font-label text-[11px] uppercase tracking-[0.16em] px-3 py-2 rounded-pill border transition-colors md:hidden",
+                  onPaper
+                    ? "border-ink/20 text-ink"
+                    : "border-paper/40 text-paper bg-paper/10 backdrop-blur-md"
+                )}
                 aria-expanded={isMenuOpen}
-                aria-label="Menu"
+                aria-label={isMenuOpen ? closeLabel : menuLabel}
               >
-                {isMenuOpen ? (language === "ar" ? "إغلاق" : "CLOSE") : "MENU"}
+                {isMenuOpen ? closeLabel : menuLabel}
               </button>
             </div>
           </div>
         </div>
       </header>
 
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.div
-            initial={{ clipPath: "inset(0 0 100% 0)" }}
-            animate={{ clipPath: "inset(0 0 0% 0)" }}
-            exit={{ clipPath: "inset(0 0 100% 0)" }}
-            transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
-            className="fixed inset-0 z-[85] bg-ink flex flex-col"
+      {isMenuOpen && (
+        <div
+          ref={menuRef}
+          className="fixed inset-0 z-[85] bg-ink text-paper flex flex-col"
+          style={{
+            clipPath: prefersReducedMotion()
+              ? undefined
+              : `circle(0% at ${isRTL ? "top left" : "top right"})`,
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={menuLabel}
+        >
+          <div
+            className={cn(
+              "flex-1 flex flex-col justify-center px-6 md:px-16 pt-28 pb-12",
+              isRTL ? "items-end text-right" : "items-start text-left"
+            )}
           >
-            <div
-              className={`flex-1 flex flex-col justify-center px-6 md:px-16 pt-24 pb-12 ${
-                isRTL ? "items-end text-right" : ""
-              }`}
-            >
-              <p className="font-editorial text-[11px] uppercase tracking-[0.2em] text-red-br mb-8">
-                {language === "en" ? "Navigate" : language === "fr" ? "Navigation" : "القائمة"}
-              </p>
-              <nav className="flex flex-col gap-2 md:gap-3">
-                {navLinks.map((link, i) => {
-                  const key = "to" in link && link.to ? link.to : "href" in link ? link.href : String(i);
-                  if ("to" in link && link.to) {
-                    return (
-                      <motion.div
-                        key={key}
-                        initial={{ opacity: 0, y: 24 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.12 + i * 0.05, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                      >
-                        <Link
-                          to={link.to}
-                          onClick={() => setIsMenuOpen(false)}
-                          className="mega-type text-[clamp(2.8rem,10vw,7rem)] text-white hover:text-red-br transition-colors block"
-                        >
-                          {link.label}
-                        </Link>
-                      </motion.div>
-                    );
-                  }
-                  return (
-                    <motion.button
-                      key={key}
-                      type="button"
-                      initial={{ opacity: 0, y: 24 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.12 + i * 0.05, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                      onClick={() => handleHashClick((link as { href: string }).href)}
-                      className="mega-type text-[clamp(2.8rem,10vw,7rem)] text-white hover:text-red-br transition-colors text-left"
+            <p className="eyebrow text-paper/70 mb-8">
+              {language === "en" ? "Navigate" : language === "fr" ? "Navigation" : "القائمة"}
+            </p>
+            <nav ref={menuLinksRef} className="flex flex-col gap-1 md:gap-2 w-full max-w-3xl">
+              {navLinks.map((link, i) => {
+                const key = "to" in link ? link.to : link.href;
+                const inner = (
+                  <span className="overflow-hidden block">
+                    <span
+                      data-menu-link
+                      className="text-display-xl text-paper hover:text-crimson-ui transition-colors block py-1"
                     >
                       {link.label}
-                    </motion.button>
+                    </span>
+                  </span>
+                );
+                if ("to" in link) {
+                  return (
+                    <Link key={key + i} to={link.to} onClick={() => setIsMenuOpen(false)}>
+                      {inner}
+                    </Link>
                   );
-                })}
-              </nav>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.4 }}
-                className="mt-12"
-              >
-                {isCoachingPage ? (
-                  <MagneticCTA href={IG_DM_URL} onClick={() => setIsMenuOpen(false)}>
-                    {applyLabel}
-                  </MagneticCTA>
-                ) : (
-                  <a
-                    href={IG_PROFILE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setIsMenuOpen(false)}
-                    className="btn-ghost-cta"
+                }
+                return (
+                  <button
+                    key={key + i}
+                    type="button"
+                    onClick={() => handleHashClick(link.href)}
+                    className={cn("text-start", isRTL && "text-end")}
                   >
-                    Instagram
-                  </a>
-                )}
-              </motion.div>
+                    {inner}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="mt-12">
+              {isCoachingPage ? (
+                <PillButton
+                  href={IG_DM_URL}
+                  label={applyLabel}
+                  variant="glass"
+                  onClick={() => setIsMenuOpen(false)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              ) : (
+                <a
+                  href={IG_PROFILE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="btn-pill btn-pill--glass"
+                >
+                  <span className="btn-pill__label">
+                    <span>Instagram</span>
+                    <span>Instagram</span>
+                  </span>
+                </a>
+              )}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </>
   );
 };

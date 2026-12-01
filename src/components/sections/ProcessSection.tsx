@@ -99,7 +99,7 @@ const ProcessSection = () => {
   }, [language, isRTL]);
 
   return (
-    <section id="process" ref={rootRef} className="relative bg-ink border-t border-white/[0.08]">
+    <section id="process" ref={rootRef} data-nav-theme="dark" className="relative bg-ink border-t border-white/[0.08]">
       <div className={`px-5 pt-12 md:px-10 md:pt-24 lg:px-14 ${isRTL ? "text-right" : ""}`}>
         <p className="font-editorial text-[11px] uppercase tracking-[0.2em] text-red-br mb-3 md:mb-4">
           {t.eyebrow[language]}

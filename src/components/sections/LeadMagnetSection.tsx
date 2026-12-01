@@ -51,7 +51,7 @@ const LeadMagnetSection = () => {
           <div className={`lg:col-span-5 ${isRTL ? "lg:order-1" : ""}`}>
             <div className="relative aspect-[4/5] overflow-hidden bg-ink/5">
               <img
-                src={ASSETS.mehdiTransformAfter}
+                src={ASSETS.hybridAppHome}
                 alt=""
                 className="h-full w-full object-cover object-top"
                 loading="lazy"

@@ -43,6 +43,14 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         localStorage.removeItem('language');
         document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
         document.documentElement.lang = language;
+        // Default surface until Phase 3 nav theme detection takes over
+        if (!document.documentElement.dataset.surface) {
+            document.documentElement.dataset.surface = 'dark';
+        }
+        // Recalculate pins / marquees after dir flip
+        window.setTimeout(() => {
+            void import('@/lib/gsap').then(({ ScrollTrigger }) => ScrollTrigger.refresh());
+        }, 50);
     }, [language, isRTL]);
 
     // Close menu on scroll

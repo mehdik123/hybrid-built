@@ -1,21 +1,37 @@
 import { useEffect, useRef } from "react";
+import { ArrowRight } from "lucide-react";
 import { useLanguage } from "@/contexts/AppContext";
-import { IG_DM_URL } from "@/lib/constants";
-import MagneticCTA from "@/components/motion/MagneticCTA";
 import { landing } from "@/content/coachingLanding";
-import { getGsap, prefersReducedMotion } from "@/lib/gsap";
+import { quizCopy } from "@/content/quiz";
+import QuizCard from "@/components/QuizCard";
+import LazyVideo from "@/components/LazyVideo";
+import SmartImage from "@/components/SmartImage";
+import { useLineReveal } from "@/motion/useLineReveal";
+import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
+import { gsap, ScrollTrigger, prefersReducedMotion, isMobileViewport } from "@/lib/gsap";
+import { ASSETS } from "@/lib/constants";
 import heroVideoSrc from "@/assets/hero-bg.mp4";
 import heroPosterSrc from "@/assets/hero-poster.jpg";
+import { cn } from "@/lib/utils";
 
-const HeroSection = () => {
+type HeroSectionProps = {
+  introReady?: boolean;
+};
+
+const HeroSection = ({ introReady = true }: HeroSectionProps) => {
   const { language, isRTL } = useLanguage();
   const t = landing.hero;
+  const isMobile = useIsMobile();
+  const { scrollTo } = useSmoothScroll();
   const rootRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
-  const brandRef = useRef<HTMLHeadingElement>(null);
-  const copyRef = useRef<HTMLDivElement>(null);
-  const isAr = language === "ar";
+  const wordRef = useRef<HTMLParagraphElement>(null);
+  const headlineRef = useRef<HTMLHeadingElement>(null);
+  const quizWrapRef = useRef<HTMLDivElement>(null);
+
+  useLineReveal(headlineRef, { start: "top 90%" });
 
   useEffect(() => {
     const video = videoRef.current;
@@ -24,56 +40,26 @@ const HeroSection = () => {
     let cancelled = false;
     let inView = true;
 
-    // Try to start playback. Safe to call any number of times: it does nothing
-    // if the video is already playing or the hero is off screen.
     const kick = async () => {
       if (cancelled || !inView || !video.paused) return;
       try {
         video.muted = true;
-        video.defaultMuted = true;
         video.playsInline = true;
-        video.volume = 0;
         await video.play();
       } catch {
-        /* autoplay blocked for now: we retry on the signals below */
+        /* retry on gesture */
       }
     };
 
     const onKick = () => void kick();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void kick();
-    };
-
     void kick();
+    ["loadeddata", "canplay"].forEach((e) => video.addEventListener(e, onKick));
+    const gestures = ["pointerup", "touchend", "click", "keydown"] as const;
+    gestures.forEach((e) => document.addEventListener(e, onKick, { passive: true }));
 
-    // The video may not be ready on first call; retry once data arrives.
-    const mediaEvents = ["loadeddata", "canplay", "canplaythrough"] as const;
-    mediaEvents.forEach((e) => video.addEventListener(e, onKick));
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("pageshow", onKick);
-    window.addEventListener("focus", onKick);
-
-    // If the browser blocks autoplay until the user interacts (language popup
-    // click, tap, key press), start the video on the first real interaction.
-    const gestureEvents = ["pointerup", "touchend", "click", "keydown"] as const;
-    gestureEvents.forEach((e) => document.addEventListener(e, onKick, { passive: true }));
-
-    // Short retry loop for the first seconds after load.
-    let tries = 0;
-    const retry = window.setInterval(() => {
-      if (!video.paused || ++tries > 20) {
-        window.clearInterval(retry);
-        return;
-      }
-      void kick();
-    }, 500);
-
-    // Pause only when the whole hero is off screen. We observe the section,
-    // not the video, because the intro reveal clips the video and would make
-    // it look "off screen" during the first second.
     const io = new IntersectionObserver(
-      ([e]) => {
-        inView = e.isIntersecting;
+      ([entry]) => {
+        inView = entry.isIntersecting;
         if (inView) void kick();
         else video.pause();
       },
@@ -83,171 +69,201 @@ const HeroSection = () => {
 
     return () => {
       cancelled = true;
-      window.clearInterval(retry);
-      mediaEvents.forEach((e) => video.removeEventListener(e, onKick));
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("pageshow", onKick);
-      window.removeEventListener("focus", onKick);
-      gestureEvents.forEach((e) => document.removeEventListener(e, onKick));
+      ["loadeddata", "canplay"].forEach((e) => video.removeEventListener(e, onKick));
+      gestures.forEach((e) => document.removeEventListener(e, onKick));
       io.disconnect();
     };
   }, []);
 
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const { gsap, ScrollTrigger } = getGsap();
-    const reduced = prefersReducedMotion();
-    const ctx = gsap.context(() => {
-      if (!reduced) {
-        const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
-        tl.fromTo(
-          mediaRef.current,
-          { clipPath: "inset(100% 0 0 0)", scale: 1.12 },
-          { clipPath: "inset(0% 0 0 0)", scale: 1, duration: 1.35 },
-          0
-        )
-          .fromTo(
-            brandRef.current,
-            { yPercent: 110, opacity: 0 },
-            { yPercent: 0, opacity: 1, duration: 1 },
-            0.35
-          )
-          .fromTo(
-            copyRef.current?.querySelectorAll("[data-hero-line]"),
-            { y: 40, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.7, stagger: 0.08 },
-            0.55
-          );
-      }
+    if (!introReady || prefersReducedMotion()) return;
+    const media = mediaRef.current;
+    const word = wordRef.current;
+    const quiz = quizWrapRef.current;
+    if (!media) return;
 
-      gsap.to(mediaRef.current, {
-        yPercent: reduced ? 0 : 18,
-        ease: "none",
-        scrollTrigger: {
-          trigger: root,
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
-    }, root);
+    gsap.fromTo(media, { scale: 1.08 }, { scale: 1, duration: 6, ease: "power1.out" });
+
+    if (quiz) {
+      gsap.fromTo(
+        quiz,
+        { y: 60, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.9, ease: "power3.out", delay: 0.35 }
+      );
+    }
+
+    if (word && !isMobileViewport()) {
+      gsap.fromTo(
+        word,
+        { yPercent: 0 },
+        {
+          yPercent: 12,
+          ease: "none",
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: 0.8,
+          },
+        }
+      );
+    }
 
     return () => {
-      ctx.revert();
       ScrollTrigger.getAll().forEach((st) => {
-        if (st.trigger === root) st.kill();
+        if (st.trigger === rootRef.current) st.kill();
       });
     };
-  }, [language]);
+  }, [introReady]);
+
+  const productsLink = t.productsLink[language];
 
   return (
     <section
       ref={rootRef}
-      className="relative h-[100svh] min-h-[640px] overflow-hidden bg-ink"
+      data-nav-theme="dark"
+      className="relative h-[100svh] min-h-[520px]"
     >
-      <div ref={mediaRef} className="absolute inset-0 will-change-transform">
-        <img
-          src={heroPosterSrc}
-          alt=""
-          className="absolute inset-0 z-0 h-full w-full object-cover object-[center_20%]"
-          fetchPriority="high"
-          decoding="async"
-        />
-        <video
-          ref={videoRef}
-          className="absolute inset-0 z-[1] h-full w-full object-cover object-[center_20%]"
-          poster={heroPosterSrc}
-          muted
-          loop
-          autoPlay
-          playsInline
-          preload="auto"
-          controls={false}
-          disablePictureInPicture
-          aria-hidden
-        >
-          <source src={heroVideoSrc} type="video/mp4" />
-        </video>
-        <div
-          className="absolute inset-0 z-[2] pointer-events-none"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(5,5,5,0.55) 0%, rgba(5,5,5,0.15) 32%, rgba(5,5,5,0.2) 55%, rgba(5,5,5,0.92) 100%)",
-          }}
-        />
-        <div
-          className="absolute inset-0 z-[2] pointer-events-none"
-          style={{
-            background: isRTL
-              ? "linear-gradient(270deg, rgba(5,5,5,0.75) 0%, transparent 55%)"
-              : "linear-gradient(90deg, rgba(5,5,5,0.75) 0%, transparent 55%)",
-          }}
-        />
-      </div>
-
       <div
-        className={`relative z-10 h-full flex flex-col justify-end px-5 pb-10 md:px-10 md:pb-14 lg:px-14 ${
-          isRTL ? "text-right" : ""
-        }`}
+        className="inset-frame absolute left-0 right-0 top-0 h-[calc(100svh-var(--inset-frame)*2)]"
+        style={{ marginTop: "var(--inset-frame)" }}
       >
-        <div className="overflow-hidden mb-4 md:mb-6 max-w-[1280px] w-full mx-auto">
-          <h1
-            ref={brandRef}
-            className={`mega-type text-white max-w-[18ch] ${
-              isAr
-                ? "text-[clamp(1.85rem,7vw,4.5rem)] leading-[1.1]"
-                : "text-[clamp(2.4rem,9vw,7rem)] leading-[0.92]"
-            }`}
-          >
-            {t.brand[language]}
-          </h1>
+        <div ref={mediaRef} className="absolute inset-0 will-change-transform">
+          <SmartImage
+            src={heroPosterSrc}
+            alt=""
+            className="absolute inset-0 z-0 h-full w-full object-cover object-[center_20%]"
+            width={1080}
+            height={1920}
+            priority
+          />
+          <LazyVideo
+            ref={videoRef}
+            className="absolute inset-0 z-[1] h-full w-full object-cover object-[center_20%]"
+            src={heroVideoSrc}
+            poster={heroPosterSrc}
+            muted
+            loop
+            playsInline
+            eager
+          />
+          <div className="absolute inset-0 z-[2] bg-gradient-to-t from-ink via-ink/30 to-ink/40" />
         </div>
 
-        <div
-          ref={copyRef}
-          className={`grid gap-8 md:grid-cols-12 md:gap-6 items-end max-w-[1280px] w-full mx-auto`}
+        {/* Wordmark band: bottom 22% only, behind copy */}
+        <p
+          ref={wordRef}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] flex items-end justify-center text-center text-paper mix-blend-exclusion select-none opacity-35"
+          style={{
+            height: "22%",
+            fontFamily: "var(--font-display)",
+            fontWeight: 900,
+            fontSize: "clamp(40px, 14vw, 180px)",
+            lineHeight: 0.85,
+            letterSpacing: "0.012em",
+            textTransform: "uppercase",
+          }}
+          aria-hidden
         >
-          <div className={`md:col-span-7 ${isRTL ? "md:col-start-6" : ""}`}>
-            <p
-              data-hero-line
-              className={`font-display text-white/95 ${
-                isAr
-                  ? "text-xl sm:text-2xl md:text-3xl leading-[1.45]"
-                  : "text-2xl sm:text-3xl md:text-4xl lg:text-5xl leading-[1.1]"
-              }`}
+          UNBREAKABLES
+        </p>
+
+        <div
+          className={cn(
+            "absolute z-10 inset-x-3 sm:inset-x-4 md:inset-x-8",
+            isMobile
+              ? "top-20 bottom-4 flex flex-col justify-between gap-4"
+              : "bottom-[max(1.5rem,24%)] flex flex-col gap-5 md:gap-6 md:flex-row md:items-end md:justify-between",
+            !isMobile && isRTL && "md:flex-row-reverse"
+          )}
+          style={!isMobile ? { paddingTop: 32 } : undefined}
+        >
+          <div
+            className={cn(
+              isMobile ? "w-full" : "max-w-xl self-end",
+              isRTL && "md:text-right"
+            )}
+          >
+            <h1
+              ref={headlineRef}
+              className="text-paper mb-2 md:mb-3"
+              style={{
+                fontFamily: "var(--font-display)",
+                fontWeight: 900,
+                fontSize: "clamp(44px, 5.4vw, 96px)",
+                lineHeight: 0.92,
+                letterSpacing: "0.012em",
+                textTransform: "uppercase",
+              }}
             >
               {t.headline[language]}
-            </p>
-            <p
-              data-hero-line
-              className={`mt-4 max-w-md font-editorial text-[15px] md:text-base text-white/65 ${
-                isAr ? "leading-[1.85]" : "leading-relaxed"
-              }`}
+            </h1>
+            {/* Supporting lines sit above the wordmark band */}
+            <button
+              type="button"
+              onClick={() => scrollTo("#products", { duration: 1.4 })}
+              className={cn(
+                "group inline-flex items-center gap-2 font-label text-[14px] font-medium tracking-[0.08em] uppercase text-paper/90 hover:text-paper mt-2 md:mt-3",
+                isRTL && "flex-row-reverse"
+              )}
             >
-              {t.subhead[language]}
-            </p>
+              <span>{productsLink}</span>
+              <ArrowRight
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1",
+                  isRTL && "rotate-180 group-hover:-translate-x-1 group-hover:translate-x-0"
+                )}
+              />
+            </button>
+            {!isMobile && (
+              <p className="font-label text-[14px] font-medium text-paper/90 max-w-md mt-2 tracking-[0.02em]">
+                {quizCopy.underCard[language]}
+              </p>
+            )}
           </div>
 
           <div
-            data-hero-line
-            className={`md:col-span-5 flex flex-col gap-4 ${
-              isRTL ? "md:items-start md:col-start-1 md:row-start-1" : "md:items-end"
-            }`}
+            className={cn(
+              "flex flex-col gap-3",
+              isMobile ? "w-full" : "shrink-0",
+              !isMobile && isRTL && "items-end"
+            )}
           >
             <div
-              className={`flex flex-col sm:flex-row gap-3 ${
-                isRTL ? "sm:flex-row-reverse md:justify-start" : "md:justify-end"
-              }`}
+              className={cn(
+                "flex items-center gap-3",
+                isMobile ? "order-2" : "self-start md:self-end",
+                isRTL && "flex-row-reverse"
+              )}
             >
-              <MagneticCTA href={IG_DM_URL}>{t.cta[language]}</MagneticCTA>
-              <MagneticCTA href="#proof" className="btn-ghost-cta" external={false}>
-                {t.ctaSecondary[language]}
-              </MagneticCTA>
+              <div className="h-8 w-8 md:h-9 md:w-9 rounded-full border-2 border-ink bg-paper overflow-hidden flex items-center justify-center shrink-0">
+                <SmartImage
+                  src={ASSETS.logo}
+                  alt=""
+                  className="h-5 w-5 md:h-6 md:w-6 object-contain"
+                  width={24}
+                  height={24}
+                />
+              </div>
+              <p className="font-label text-[13px] font-medium tracking-[0.08em] uppercase text-paper">
+                {quizCopy.socialProof[language]}
+              </p>
             </div>
-            <p className="font-editorial text-xs tracking-[0.14em] uppercase text-white/40">
-              {t.proofLine[language]}
-            </p>
+
+            <div ref={quizWrapRef} className={cn(isMobile && "hero-quiz w-full order-1")}>
+              <QuizCard className={isMobile ? "max-w-none w-full" : undefined} compact={isMobile} />
+            </div>
+
+            {isMobile && (
+              <p
+                className={cn(
+                  "font-label text-[14px] font-medium text-paper/90 order-3 tracking-[0.02em]",
+                  isRTL && "text-right"
+                )}
+              >
+                {quizCopy.underCard[language]}
+              </p>
+            )}
           </div>
         </div>
       </div>

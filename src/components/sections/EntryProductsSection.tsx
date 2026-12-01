@@ -1,197 +1,183 @@
 import { isolateLatin } from "@/lib/bidi";
-import { useRef } from "react";
+import { useRef, type RefObject } from "react";
 import { Link } from "react-router-dom";
-import { motion, useInView } from "framer-motion";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
-import MagneticCTA from "@/components/motion/MagneticCTA";
+import PillButton from "@/components/PillButton";
+import { useFadeUp } from "@/motion/useFadeUp";
+import { useClipReveal } from "@/motion/useClipReveal";
+import { useLineReveal } from "@/motion/useLineReveal";
 import { IG_DM_URL, SPLIT_FINDER_URL } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
 const EntryProductsSection = () => {
   const { language, isRTL } = useLanguage();
   const t = landing.products;
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
+  const headRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const hybridMediaRef = useRef<HTMLDivElement>(null);
+  const splitMediaRef = useRef<HTMLDivElement>(null);
+  useFadeUp(headRef);
+  useLineReveal(titleRef);
+  useClipReveal(hybridMediaRef as RefObject<HTMLElement | null>);
+  useClipReveal(splitMediaRef as RefObject<HTMLElement | null>);
 
   const blueprint = t.items.find((i) => i.id === "blueprint")!;
   const split = t.items.find((i) => i.id === "split")!;
 
+  const langChip =
+    language === "en"
+      ? "Arabic and English"
+      : language === "fr"
+        ? "Arabe et anglais"
+        : "عربي وإنجليزي";
+
   return (
-    <section id="products" className="section-padding bg-ink border-t border-white/[0.08]" ref={ref}>
+    <section
+      id="products"
+      data-nav-theme="light"
+      className="surface-paper border-t border-line-light text-ink py-12 md:py-14 px-[clamp(1.25rem,4vw,3.5rem)] md:max-h-[1100px]"
+    >
       <div className="container-tight">
-        <div className={`max-w-4xl mb-10 md:mb-14 ${isRTL ? "mr-0 ml-auto text-right" : ""}`}>
-          <motion.p
-            initial={{ opacity: 0, y: 8 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            className="font-editorial text-[11px] uppercase tracking-[0.2em] text-red-br mb-4"
-          >
-            {t.eyebrow[language]}
-          </motion.p>
-          <motion.h2
-            initial={{ opacity: 0, y: 14 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.04 }}
-            className={`mega-type text-white ${
-              language === "ar"
-                ? "text-[clamp(1.85rem,5vw,3.5rem)] leading-[1.2]"
-                : "text-[clamp(2.6rem,7vw,5.5rem)]"
-            }`}
-          >
-            {t.title[language]}
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.08 }}
-            className="mt-4 font-editorial text-base text-white/55 max-w-lg"
-          >
-            {t.lead[language]}
-          </motion.p>
-          <motion.p
-            initial={{ opacity: 0, y: 8 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.1 }}
-            className="mt-3 font-editorial text-sm text-red-br"
-          >
-            {t.languagesNote[language]}
-          </motion.p>
+        <div
+          ref={headRef}
+          className={cn("max-w-4xl mb-8 md:mb-10", isRTL && "mr-0 ml-auto text-right")}
+        >
+          <p className="eyebrow text-crimson mb-3">{t.eyebrow[language]}</p>
+          <h2 ref={titleRef} className="text-display-xl text-ink">{t.title[language]}</h2>
+          <p className="mt-3 text-body-l text-ink/60 max-w-lg">{t.lead[language]}</p>
         </div>
 
         <div
-          className={`flex gap-4 md:gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-none -mx-5 px-5 md:mx-0 md:px-0 md:grid md:grid-cols-2 md:overflow-visible ${
-            isRTL ? "flex-row-reverse md:flex-row" : ""
-          }`}
+          className={cn(
+            "mx-auto grid gap-6 md:grid-cols-2 md:items-stretch max-w-[1100px]",
+            isRTL && "md:[direction:rtl]"
+          )}
         >
-          {/* Hybrid Build → dedicated sales page */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.1 }}
-            className="shrink-0 w-[78vw] max-w-[380px] md:w-auto md:max-w-none snap-center"
-          >
-            <Link
-              to="/hybrid-build"
-              className="group relative block aspect-[3/4] overflow-hidden text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-red-br"
-            >
-              <img
-                src={blueprint.cover}
-                alt={blueprint.title[language]}
-                className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                loading="lazy"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    "linear-gradient(180deg, rgba(0,0,0,0.15) 0%, transparent 35%, rgba(0,0,0,0.55) 70%, rgba(0,0,0,0.9) 100%)",
-                }}
-              />
-              <div className="absolute inset-0 flex flex-col p-5 md:p-7">
-                <div className={`flex justify-end ${isRTL ? "justify-start" : ""}`}>
-                  <span className="bg-red-br text-white font-editorial text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 shrink-0">
-                    {blueprint.tag[language]}
-                  </span>
-                </div>
-
-                <div className="mt-auto">
-                  <h3 className="mb-2 font-display text-2xl md:text-3xl text-white leading-tight tracking-tight">
-                    HYBRID BUILD
-                  </h3>
-                  <p className="mb-3 font-editorial text-[11px] uppercase tracking-[0.14em] text-white/90 border border-white/35 px-2.5 py-1.5 w-fit">
-                    {blueprint.languages[language]}
-                  </p>
-
-                  <div className={`mb-3 flex items-baseline gap-3 ${isRTL ? "flex-row-reverse" : ""}`}>
-                    <span className="font-display text-xl md:text-2xl text-white leading-tight">{blueprint.price[language]}</span>
-                    <span className="font-editorial text-base text-white/45 line-through">
-                      {blueprint.compareAt[language]}
-                    </span>
-                  </div>
-
-                  <div className={`flex items-center justify-between gap-2 ${isRTL ? "flex-row-reverse" : ""}`}>
-                    <span className="bg-white text-ink font-editorial text-[10px] uppercase tracking-[0.14em] px-3 py-1.5">
-                      {blueprint.duration[language]}
-                    </span>
-                    <span className="bg-white text-ink font-editorial text-[10px] uppercase tracking-[0.14em] px-3 py-1.5">
-                      {language === "en"
-                        ? "See details"
-                        : language === "fr"
-                          ? "Voir détails"
-                          : "شوف التفاصيل"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </Link>
-          </motion.div>
-
-          {/* Split Finder — direct tool access, no email gate */}
-          <motion.a
-            href={SPLIT_FINDER_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            initial={{ opacity: 0, y: 20 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.18 }}
-            className="group relative shrink-0 w-[78vw] max-w-[380px] md:w-auto md:max-w-none snap-center aspect-[3/4] overflow-hidden text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-red-br"
-          >
-            <img
-              src={split.cover}
-              alt=""
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-              loading="lazy"
-            />
+          <article className="flex flex-col h-full">
             <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 35%, rgba(0,0,0,0.82) 100%)",
-              }}
-            />
-            <div className="absolute inset-0 flex flex-col p-5 md:p-7">
-              <div className={`flex items-start justify-between gap-2 ${isRTL ? "flex-row-reverse" : ""}`}>
-                <h3 className="font-display text-2xl md:text-3xl text-white leading-tight tracking-tight">
-                  {split.shortTitle[language]}
-                </h3>
-                <span className="bg-white text-ink font-editorial text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 shrink-0">
+              ref={hybridMediaRef}
+              className="mx-auto w-full overflow-hidden rounded-[16px] bg-ink aspect-[3/4] max-h-[360px] md:max-h-[440px]"
+            >
+              <Link
+                to="/hybrid-build"
+                className="group block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
+              >
+                <img
+                  data-clip-inner
+                  src={blueprint.cover}
+                  alt=""
+                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+                  width={800}
+                  height={1067}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </Link>
+            </div>
+            <div className={cn("pt-4 flex flex-col flex-1 gap-2.5 relative", isRTL && "text-right")}>
+              <h3 className="font-display text-[20px] md:text-[24px] tracking-[0.04em] uppercase text-ink">
+                {blueprint.title[language]}
+              </h3>
+              <div className={cn("flex flex-wrap gap-2", isRTL && "justify-end")}>
+                <span className="font-label text-[10px] uppercase tracking-[0.12em] text-ink/80 border border-ink/20 px-2.5 py-1 rounded-pill">
+                  {langChip}
+                </span>
+                <span className="font-label text-[10px] uppercase tracking-[0.12em] text-ink/80 border border-ink/20 px-2.5 py-1 rounded-pill">
+                  3 / 4 / 5 days
+                </span>
+              </div>
+              <p className="font-display text-xl md:text-2xl text-ink flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span>
+                  <bdi>240 درهم</bdi>
+                  {" / "}
+                  <bdi>$24</bdi>
+                </span>
+                {blueprint.compareAt?.[language] ? (
+                  <bdi className="font-label text-[11px] text-ink/45 line-through">
+                    {blueprint.compareAt[language]}
+                  </bdi>
+                ) : null}
+              </p>
+              <div className="mt-auto pt-1">
+                <Link
+                  to="/hybrid-build"
+                  className="btn-pill btn-pill--ink !py-2.5 !px-4 !text-[11px] inline-flex"
+                >
+                  <span className="btn-pill__label">
+                    <span>{blueprint.cta[language]}</span>
+                    <span aria-hidden="true">{blueprint.cta[language]}</span>
+                  </span>
+                </Link>
+              </div>
+            </div>
+          </article>
+
+          <article className="flex flex-col h-full">
+            <div
+              ref={splitMediaRef}
+              className="mx-auto w-full overflow-hidden rounded-[16px] bg-ink aspect-[3/4] max-h-[360px] md:max-h-[440px]"
+            >
+              <a
+                href={SPLIT_FINDER_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
+              >
+                <img
+                  data-clip-inner
+                  src={split.cover}
+                  alt=""
+                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+                  width={800}
+                  height={1067}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+            </div>
+            <div className={cn("pt-4 flex flex-col flex-1 gap-2.5 relative", isRTL && "text-right")}>
+              <h3 className="font-display text-[20px] md:text-[24px] tracking-[0.04em] uppercase text-ink">
+                {split.title[language]}
+              </h3>
+              <div className={cn("flex flex-wrap gap-2", isRTL && "justify-end")}>
+                <span className="font-label text-[10px] uppercase tracking-[0.12em] text-ink bg-ink/5 border border-ink/20 px-2.5 py-1 rounded-pill">
                   {split.tag[language]}
                 </span>
               </div>
-
-              <p className="mt-auto mb-4 font-editorial text-sm text-white/85 leading-relaxed max-w-[95%]">
-                {split.body[language]}
-              </p>
-
-              <p className="mb-4 font-display text-2xl text-white">{split.price[language]}</p>
-
-              <div className={`flex items-center justify-between gap-2 ${isRTL ? "flex-row-reverse" : ""}`}>
-                <span className="bg-white text-ink font-editorial text-[10px] uppercase tracking-[0.14em] px-3 py-1.5">
-                  {split.level[language]}
-                </span>
-                <span className="bg-white text-ink font-editorial text-[10px] uppercase tracking-[0.14em] px-3 py-1.5">
-                  {split.cta[language]}
-                </span>
+              <div className="mt-auto pt-1">
+                <a
+                  href={SPLIT_FINDER_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-pill btn-pill--ink !py-2.5 !px-4 !text-[11px] inline-flex"
+                >
+                  <span className="btn-pill__label">
+                    <span>{split.cta[language]}</span>
+                    <span aria-hidden="true">{split.cta[language]}</span>
+                  </span>
+                </a>
               </div>
             </div>
-          </motion.a>
+          </article>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ delay: 0.28 }}
-          className="mt-10 flex justify-center"
-        >
-          <MagneticCTA href={IG_DM_URL}>
-            {language === "en"
-              ? "Questions? DM me"
-              : language === "fr"
-                ? "Des questions ? DM moi"
-                : isolateLatin("أسئلة؟ صيفط ليا DM")}
-          </MagneticCTA>
-        </motion.div>
+        <div className="mt-8 flex justify-center">
+          <PillButton
+            href={IG_DM_URL}
+            label={
+              language === "en"
+                ? "Questions? DM me"
+                : language === "fr"
+                  ? "Des questions? DM moi"
+                  : isolateLatin("أسئلة؟ صيفط ليا DM")
+            }
+            variant="ink"
+            target="_blank"
+            rel="noopener noreferrer"
+          />
+        </div>
       </div>
-
     </section>
   );
 };

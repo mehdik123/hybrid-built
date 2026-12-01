@@ -1,78 +1,115 @@
-import { motion, useInView } from "framer-motion";
-import { useRef } from "react";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
+import SignatureMotif from "@/components/SignatureMotif";
+import { useLineReveal } from "@/motion/useLineReveal";
+import { gsap, prefersReducedMotion } from "@/lib/gsap";
+import { cn } from "@/lib/utils";
 
 const FAQSection = () => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
   const { language, isRTL } = useLanguage();
   const t = landing.faq;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [open, setOpen] = useState(0);
+  useLineReveal(titleRef);
 
   return (
-    <section id="faq" className="section-padding bg-[#111111] relative overflow-hidden" ref={ref}>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-red-br via-red-br/40 to-transparent"
-      />
-
-      <div className="container-tight max-w-3xl relative">
-        <div className={`mb-10 md:mb-14 ${isRTL ? "text-right" : ""}`}>
-          <motion.p
-            initial={{ opacity: 0, y: 8 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            className="font-editorial text-[10px] uppercase tracking-[0.28em] text-red-br mb-4"
-          >
-            {t.eyebrow[language]}
-          </motion.p>
-          <motion.h2
-            initial={{ opacity: 0, y: 14 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            className="font-display text-3xl md:text-5xl uppercase leading-[1.08] text-foreground"
-          >
-            {t.title[language]}
-          </motion.h2>
+    <section
+      id="faq"
+      data-nav-theme="light"
+      className="surface-paper py-12 md:py-16 px-[clamp(1.25rem,4vw,3.5rem)]"
+    >
+      <div className="container-tight grid lg:grid-cols-[0.9fr_1.2fr] gap-10 lg:gap-16 items-start">
+        <div className={cn("lg:sticky lg:top-28", isRTL && "text-right")}>
+          <h2 ref={titleRef} className="text-display-xl text-ink">
+            FAQ
+          </h2>
+          <p className="text-body-s text-ink/55 mt-4 mb-6">{t.title[language]}</p>
+          <SignatureMotif />
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ delay: 0.08 }}
-          className="bg-white/[0.03] border border-white/[0.08] px-5 md:px-7"
-        >
-          <Accordion type="single" collapsible className="space-y-0">
-            {t.items.map((faq, index) => (
-              <AccordionItem
-                key={index}
-                value={`item-${index}`}
-                className="border-b border-white/[0.08] last:border-b-0 px-0"
-              >
-                <AccordionTrigger
-                  className={`text-foreground hover:text-red-br py-5 md:py-6 text-base md:text-lg font-editorial ${
-                    isRTL ? "text-right flex-row-reverse" : "text-left"
-                  }`}
-                >
-                  {faq.question[language]}
-                </AccordionTrigger>
-                <AccordionContent
-                  className={`text-white/55 pb-6 text-sm md:text-base leading-relaxed ${
-                    isRTL ? "text-right" : ""
-                  }`}
-                >
-                  {faq.answer[language]}
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </motion.div>
+        <div className="flex flex-col gap-2.5">
+          {t.items.map((faq, index) => (
+            <FaqRow
+              key={index}
+              open={open === index}
+              onToggle={() => setOpen(open === index ? -1 : index)}
+              question={faq.question[language]}
+              answer={faq.answer[language]}
+              isRTL={isRTL}
+            />
+          ))}
+        </div>
       </div>
     </section>
+  );
+};
+
+const FaqRow = ({
+  open,
+  onToggle,
+  question,
+  answer,
+  isRTL,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  question: string;
+  answer: string;
+  isRTL: boolean;
+}) => {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const iconRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const body = bodyRef.current;
+    const icon = iconRef.current;
+    if (!body) return;
+
+    gsap.to(icon, {
+      rotate: open ? 45 : 0,
+      duration: 0.35,
+      ease: "power3.inOut",
+    });
+
+    if (prefersReducedMotion()) {
+      body.style.height = open ? "auto" : "0px";
+      body.style.opacity = open ? "1" : "0";
+      return;
+    }
+
+    if (open) {
+      gsap.fromTo(
+        body,
+        { height: 0, opacity: 0, y: 10 },
+        { height: "auto", opacity: 1, y: 0, duration: 0.5, ease: "power3.inOut" }
+      );
+    } else {
+      gsap.to(body, { height: 0, opacity: 0, y: 10, duration: 0.4, ease: "power3.inOut" });
+    }
+  }, [open]);
+
+  return (
+    <div className="rounded-media bg-white border border-line-light overflow-hidden">
+      <button
+        type="button"
+        onClick={onToggle}
+        className={cn(
+          "w-full flex items-center justify-between gap-4 px-5 py-4 text-ink text-display-m normal-case tracking-normal text-left",
+          isRTL && "flex-row-reverse text-right"
+        )}
+      >
+        <span className="text-[clamp(16px,1.6vw,22px)] font-display uppercase leading-tight">
+          {question}
+        </span>
+        <span ref={iconRef} className="text-2xl leading-none text-crimson shrink-0" aria-hidden>
+          +
+        </span>
+      </button>
+      <div ref={bodyRef} className="h-0 overflow-hidden opacity-0">
+        <p className={cn("px-5 pb-5 text-body-s text-ink/65", isRTL && "text-right")}>{answer}</p>
+      </div>
+    </div>
   );
 };
 
