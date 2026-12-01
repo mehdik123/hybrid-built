@@ -1,5 +1,6 @@
 import { isolateLatin } from "@/lib/bidi";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { observeInView } from "@/motion/inView";
 import { useLanguage } from "@/contexts/AppContext";
 import { ASSETS } from "@/lib/constants";
 import { useLineReveal } from "@/motion/useLineReveal";
@@ -38,48 +39,49 @@ const copy = {
 
 const CYCLE_MS = 2800;
 
+const PILL_CLASS =
+  "font-label text-[12px] uppercase tracking-[0.08em] px-3 py-2 rounded-pill border transition-colors text-paper/55 border-paper/20 hover:text-paper/85 data-[active=true]:bg-paper data-[active=true]:text-ink data-[active=true]:border-paper";
+
 const AppPhonesSection = () => {
   const { language, isRTL } = useLanguage();
   const lang = language as "en" | "ar" | "fr";
+  const sectionRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const leadRef = useRef<HTMLParagraphElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const phoneRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
   const { reduced } = useMotionMode();
   const activeRef = useRef(0);
   const animatingRef = useRef(false);
+  const hoverRef = useRef(false);
+  const inViewRef = useRef(false);
+  const cycleRef = useRef<gsap.core.Tween | null>(null);
 
   useLineReveal(titleRef);
   useFadeUp(leadRef);
   useClipReveal(cardRef);
 
+  const markPills = (index: number) => {
+    sectionRef.current?.querySelectorAll<HTMLElement>("[data-pill]").forEach((el) => {
+      el.dataset.active = String(Number(el.dataset.pill) === index);
+    });
+  };
+
   const goTo = (index: number, animate: boolean) => {
     const stack = stackRef.current;
     const nextIndex = ((index % SCREENS.length) + SCREENS.length) % SCREENS.length;
-    if (!stack) {
-      activeRef.current = nextIndex;
-      setActive(nextIndex);
-      return;
-    }
-    const screens = gsap.utils.toArray<HTMLElement>(stack.querySelectorAll("[data-screen]"));
-    if (!screens.length) {
-      activeRef.current = nextIndex;
-      setActive(nextIndex);
-      return;
-    }
-
     const currentIndex = activeRef.current;
-    if (nextIndex === currentIndex) return;
+    if (!stack || nextIndex === currentIndex) return;
+    const screens = gsap.utils.toArray<HTMLElement>(stack.querySelectorAll("[data-screen]"));
+    if (!screens.length) return;
 
     if (!animate || prefersReducedMotion()) {
       screens.forEach((el, i) => {
         gsap.set(el, { yPercent: i === nextIndex ? 0 : 100, opacity: i === nextIndex ? 1 : 0 });
       });
       activeRef.current = nextIndex;
-      setActive(nextIndex);
+      markPills(nextIndex);
       return;
     }
 
@@ -103,28 +105,39 @@ const AppPhonesSection = () => {
       .to(current, { yPercent: -100, duration: 0.7, ease: "power3.inOut" }, 0)
       .to(next, { yPercent: 0, duration: 0.7, ease: "power3.inOut" }, 0);
 
-    const img = next.querySelector("img");
-    if (img) {
-      gsap.fromTo(
-        img,
-        { objectPosition: "center top" },
-        { objectPosition: "center center", duration: CYCLE_MS / 1000, ease: "none" }
-      );
-    }
     activeRef.current = nextIndex;
-    setActive(nextIndex);
+    markPills(nextIndex);
   };
 
-  // Auto-advance screens; pills stay optional shortcuts
+  const syncCycle = () => {
+    const cycle = cycleRef.current;
+    if (!cycle) return;
+    if (inViewRef.current && !hoverRef.current) cycle.resume();
+    else cycle.pause();
+  };
+
+  // Auto-advance on the GSAP ticker; paused off screen and on hover
   useEffect(() => {
-    if (reduced) return;
-    const id = window.setInterval(() => {
-      if (paused || animatingRef.current) return;
+    const section = sectionRef.current;
+    if (reduced || !section) return;
+    const step = () => {
       goTo(activeRef.current + 1, true);
-    }, CYCLE_MS);
-    return () => window.clearInterval(id);
+      cycleRef.current = gsap.delayedCall(CYCLE_MS / 1000, step);
+      syncCycle();
+    };
+    cycleRef.current = gsap.delayedCall(CYCLE_MS / 1000, step);
+    syncCycle();
+    const disconnect = observeInView(section, (inView) => {
+      inViewRef.current = inView;
+      syncCycle();
+    });
+    return () => {
+      disconnect();
+      cycleRef.current?.kill();
+      cycleRef.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paused, reduced]);
+  }, [reduced]);
 
   useEffect(() => {
     registerGsap();
@@ -153,12 +166,16 @@ const AppPhonesSection = () => {
     if (!stack) return;
     const screens = gsap.utils.toArray<HTMLElement>(stack.querySelectorAll("[data-screen]"));
     screens.forEach((el, i) => {
-      gsap.set(el, { yPercent: i === 0 ? 0 : 100, opacity: i === 0 ? 1 : 0 });
+      const on = i === activeRef.current;
+      gsap.set(el, { yPercent: on ? 0 : 100, opacity: on ? 1 : 0 });
     });
+    markPills(activeRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <section
+      ref={sectionRef}
       id="app"
       data-nav-theme="dark"
       className="relative surface-ink border-t border-line-dark section-padding"
@@ -194,13 +211,10 @@ const AppPhonesSection = () => {
                 <button
                   key={screen.src}
                   type="button"
+                  data-pill={i}
+                  data-active={i === 0}
                   onClick={() => goTo(i, !reduced)}
-                  className={cn(
-                    "font-label text-[12px] uppercase tracking-[0.08em] px-3 py-2 rounded-pill border transition-colors",
-                    active === i
-                      ? "bg-paper text-ink border-paper"
-                      : "text-paper/55 border-paper/20 hover:text-paper/85"
-                  )}
+                  className={PILL_CLASS}
                 >
                   {screen.label[lang]}
                 </button>
@@ -218,16 +232,19 @@ const AppPhonesSection = () => {
                 borderRadius: 16,
                 background: "var(--crimson)",
               }}
-              onPointerEnter={() => setPaused(true)}
-              onPointerLeave={() => setPaused(false)}
+              onPointerEnter={() => {
+                hoverRef.current = true;
+                syncCycle();
+              }}
+              onPointerLeave={() => {
+                hoverRef.current = false;
+                syncCycle();
+              }}
             >
-              {/* grain */}
+              {/* static grain under the phone */}
               <div
-                className="pointer-events-none absolute inset-0 z-[1] opacity-25 mix-blend-overlay"
-                style={{
-                  backgroundImage:
-                    "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
-                }}
+                className="pointer-events-none absolute inset-0 z-[1] opacity-[0.14]"
+                style={{ backgroundImage: "url(/grain.png)", backgroundSize: "256px 256px" }}
                 aria-hidden
               />
 
@@ -304,13 +321,10 @@ const AppPhonesSection = () => {
             <button
               key={screen.src + "-m"}
               type="button"
+              data-pill={i}
+              data-active={i === 0}
               onClick={() => goTo(i, !reduced)}
-              className={cn(
-                "font-label text-[12px] uppercase tracking-[0.08em] px-3 py-2 rounded-pill border transition-colors",
-                active === i
-                  ? "bg-paper text-ink border-paper"
-                  : "text-paper/55 border-paper/20 hover:text-paper/85"
-              )}
+              className={PILL_CLASS}
             >
               {screen.label[lang]}
             </button>

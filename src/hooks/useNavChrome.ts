@@ -24,8 +24,11 @@ export const useNavChrome = (headerRef: RefObject<HTMLElement | null>) => {
 
     let lastY = window.scrollY;
     let ticking = false;
+    let isHidden = false;
 
     const applyHide = (shouldHide: boolean) => {
+      if (shouldHide === isHidden) return;
+      isHidden = shouldHide;
       setHidden(shouldHide);
       gsap.to(header, {
         yPercent: shouldHide ? -120 : 0,

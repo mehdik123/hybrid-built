@@ -21,12 +21,12 @@ const MarqueeBand = () => {
     <section
       ref={ref}
       data-nav-theme="dark"
-      className="surface-ink border-y border-line-dark overflow-hidden py-8 md:py-10"
+      className="surface-ink border-y border-line-dark overflow-hidden [contain:layout_paint] py-8 md:py-10"
       aria-label={text}
     >
       <div
         data-marquee-track
-        className={cn("flex w-max items-center gap-8 will-change-transform", isRTL && "flex-row-reverse")}
+        className={cn("flex w-max items-center gap-8", isRTL && "flex-row-reverse")}
       >
         {items.map((i) => (
           <span key={i} className="flex items-center gap-8 shrink-0">

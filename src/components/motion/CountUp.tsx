@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useEffect, useRef } from "react";
+import { gsap, prefersReducedMotion } from "@/lib/gsap";
+import { observeInView } from "@/motion/inView";
 
 interface CountUpProps {
   end: number;
@@ -10,58 +11,58 @@ interface CountUpProps {
   replay?: number;
 }
 
-const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-
 const CountUp = ({ end, suffix = "", prefix = "", duration = 1400, className = "", replay = 0 }: CountUpProps) => {
   const ref = useRef<HTMLSpanElement>(null);
-  const reduced = useReducedMotion();
-  const [value, setValue] = useState(reduced ? end : 0);
-  const [ran, setRan] = useState(false);
 
   useEffect(() => {
-    if (reduced) {
-      setValue(end);
-      return;
-    }
     const el = ref.current;
     if (!el) return;
+    const write = (n: number) => {
+      el.textContent = `${prefix}${Math.round(n)}${suffix}`;
+    };
+    if (prefersReducedMotion()) {
+      write(end);
+      return;
+    }
 
+    const state = { n: 0 };
+    let tween: gsap.core.Tween | null = null;
     const run = () => {
-      setValue(0);
-      const start = performance.now();
-      const tick = (now: number) => {
-        const t = Math.min(1, (now - start) / duration);
-        setValue(Math.round(end * easeOutCubic(t)));
-        if (t < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
+      state.n = 0;
+      write(0);
+      tween = gsap.to(state, {
+        n: end,
+        duration: duration / 1000,
+        ease: "power3.out",
+        onUpdate: () => write(state.n),
+      });
     };
 
     if (replay > 0) {
       run();
-      return;
+      return () => {
+        tween?.kill();
+      };
     }
 
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !ran) {
-          setRan(true);
+    let ran = false;
+    const disconnect = observeInView(
+      el,
+      (inView) => {
+        if (inView && !ran) {
+          ran = true;
           run();
         }
       },
-      { threshold: 0.6 }
+      "0px"
     );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [end, duration, ran, reduced, replay]);
+    return () => {
+      disconnect();
+      tween?.kill();
+    };
+  }, [end, duration, prefix, suffix, replay]);
 
-  return (
-    <span ref={ref} className={className}>
-      {prefix}
-      {value}
-      {suffix}
-    </span>
-  );
+  return <span ref={ref} className={className} />;
 };
 
 export default CountUp;

@@ -571,7 +571,7 @@ const StatementScene = () => {
               </p>
               <p
                 ref={lineBRef}
-                className="text-paper"
+                className="text-paper whitespace-nowrap"
                 style={{ gridArea: "1 / 1", opacity: 0 }}
                 aria-hidden
               >
@@ -581,11 +581,8 @@ const StatementScene = () => {
           </div>
 
           <div
-            className="pointer-events-none absolute inset-0 z-[30] opacity-[0.16] mix-blend-multiply"
-            style={{
-              backgroundImage:
-                "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
-            }}
+            className="pointer-events-none absolute inset-0 z-0 opacity-[0.08]"
+            style={{ backgroundImage: "url(/grain.png)", backgroundSize: "128px 128px" }}
             aria-hidden
           />
         </div>

@@ -168,9 +168,9 @@ const Header = ({ variant }: HeaderProps) => {
       >
         <div
           className={cn(
-            "pointer-events-auto rounded-media transition-[background,color,backdrop-filter] duration-300",
+            "pointer-events-auto rounded-media transition-[background,color] duration-300",
             onPaper
-              ? "bg-paper/92 text-ink backdrop-blur-[12px]"
+              ? "bg-paper/[0.97] text-ink"
               : "bg-transparent text-paper"
           )}
         >
@@ -283,7 +283,7 @@ const Header = ({ variant }: HeaderProps) => {
                   "relative z-[91] font-label text-[11px] uppercase tracking-[0.16em] px-3 py-2 rounded-pill border transition-colors md:hidden",
                   onPaper
                     ? "border-ink/20 text-ink"
-                    : "border-paper/40 text-paper bg-paper/10 backdrop-blur-md"
+                    : "border-paper/40 text-paper bg-ink/45"
                 )}
                 aria-expanded={isMenuOpen}
                 aria-label={isMenuOpen ? closeLabel : menuLabel}
