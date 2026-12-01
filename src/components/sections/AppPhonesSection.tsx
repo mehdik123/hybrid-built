@@ -246,13 +246,13 @@ const AppPhonesSection = () => {
                 {copy.cardTitle[lang]}
               </p>
 
-              {/* Phone — fully inside the card (no bottom crop) */}
+              {/* Phone — top at 34%; bottom ~15–20% cropped by card edge */}
               <div
                 ref={phoneRef}
                 className="absolute z-[3] left-1/2 -translate-x-1/2"
                 style={{
-                  top: "22%",
-                  width: "46%",
+                  top: "34%",
+                  width: "50%",
                   aspectRatio: "9 / 19.2",
                 }}
                 dir="ltr"
@@ -268,6 +268,7 @@ const AppPhonesSection = () => {
                   <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 h-[18px] w-[78px] rounded-full bg-ink" />
                   <div
                     ref={stackRef}
+                    data-phone-screen
                     className="relative h-full w-full overflow-hidden bg-ink rounded-[28px]"
                   >
                     {SCREENS.map((screen, i) => (

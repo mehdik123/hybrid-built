@@ -22,7 +22,7 @@ export const CTA_PRIMARY_EN = "Apply for coaching";
 export const CTA_FRICTION_EN = "I review every application myself.";
 
 export const BRAND_NAME = "EL MEHDI KAMAL";
-export const SITE_URL = "https://mehdikamel.com";
+export const SITE_URL = "https://mehdikamal.com";
 
 /**
  * Editorial photography — one distinct Mehdi image per coaching surface.
@@ -57,7 +57,8 @@ export const ASSETS = {
   clientTransform11Before: "/transformation-11-before.webp",
   clientTransform11After: "/transformation-11-after.webp",
   /** Frame from testimonial-video at ~2s (client). Not Mehdi cover. */
-  testimonialCover: "/testimonial-frame-2s.jpg",
+  testimonialCover: "/testimonial-frame-2s.webp",
+  testimonialCoverJpg: "/testimonial-frame-2s.jpg",
   testimonialVideo: "/testimonial-video.mp4",
   testimonialVideoWebm: "/testimonial-video.webm",
   appHome: "/app-home-640.webp",

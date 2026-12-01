@@ -6,49 +6,100 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="image" href="/hero-poster-1280w.webp" fetchpriority="high" />
   <!-- Critical Latin display + body -->
   <link rel="preload" as="style"
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Saira+Condensed:wght@900&display=swap" />
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Saira+Condensed:wght@900&display=swap"
     media="print" onload="this.media='all'" />
-  <!-- Labels + Arabic subset (Arabic unicode range) -->
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&display=swap"
     media="print" onload="this.media='all'" />
-  <link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;900&display=swap&subset=arabic"
-    media="print" onload="this.media='all'" />
   <noscript>
     <link rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;900&family=Inter:wght@400&family=Saira+Condensed:wght@900&family=Space+Grotesk:wght@500;600&display=swap" />
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Saira+Condensed:wght@900&family=Space+Grotesk:wght@500;600&display=swap" />
   </noscript>
+  <script>
+    // Load Cairo only for Arabic
+    (function () {
+      try {
+        var lang = localStorage.getItem("hybrid-built-lang-v2") || document.documentElement.lang || "ar";
+        if (lang === "ar") {
+          var l = document.createElement("link");
+          l.rel = "stylesheet";
+          l.href = "https://fonts.googleapis.com/css2?family=Cairo:wght@400;900&display=swap&subset=arabic";
+          document.head.appendChild(l);
+        }
+      } catch (e) { }
+    })();
+  </script>
   <title>Online Coaching with El Mehdi Kamal</title>
   <meta name="description"
     content="1-on-1 online coaching with El Mehdi Kamal. Custom training, nutrition and daily support for ambitious people." />
   <meta name="author" content="El Mehdi Kamal" />
   <meta name="keywords"
     content="El Mehdi Kamal, online coaching, hybrid athlete, calisthenics, bodybuilding, Hybrid Build" />
-  <link rel="canonical" href="https://mehdikamel.com" />
+  <link rel="canonical" href="https://mehdikamal.com/" />
 
   <meta property="og:title" content="Online Coaching with El Mehdi Kamal" />
   <meta property="og:description"
     content="1-on-1 online coaching. Training, nutrition and check-ins in the app." />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://mehdikamel.com/about-me.jpg" />
-  <meta property="og:url" content="https://mehdikamel.com" />
+  <meta property="og:url" content="https://mehdikamal.com/" />
+  <meta property="og:image" content="https://mehdikamal.com/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Online Coaching with El Mehdi Kamal" />
   <meta name="twitter:description" content="1-on-1 online coaching. Training, nutrition and daily support." />
-  <meta name="twitter:image" content="https://mehdikamel.com/about-me.jpg" />
+  <meta name="twitter:image" content="https://mehdikamal.com/og-image.jpg" />
+
+  <style>
+    html, body { margin: 0; background: #0a0a0a; color: #f5f0e8; }
+    #root { min-height: 100svh; }
+    .shell-hero {
+      position: relative; height: 100svh; min-height: 520px; background: #0a0a0a;
+      overflow: hidden;
+    }
+    .shell-frame {
+      position: absolute; left: 12px; right: 12px; top: 12px;
+      height: calc(100svh - 24px); overflow: hidden; border-radius: 16px;
+    }
+    .shell-poster {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: center 20%;
+    }
+    .shell-grad {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, #0a0a0a, rgba(10,10,10,.3), rgba(10,10,10,.4));
+    }
+    .shell-copy {
+      position: absolute; left: 1.25rem; right: 1.25rem; bottom: max(1.5rem, 24%);
+      z-index: 2; max-width: 36rem;
+    }
+    .shell-h1 {
+      margin: 0; font-family: "Saira Condensed", Impact, sans-serif;
+      font-weight: 900; text-transform: uppercase; letter-spacing: 0.012em;
+      font-size: clamp(44px, 5.4vw, 96px); line-height: 0.92; color: #f5f0e8;
+    }
+    .shell-header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 1rem 1.25rem; pointer-events: none;
+    }
+    .shell-logo {
+      width: 28px; height: 28px; object-fit: contain;
+    }
+  </style>
 
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "Person",
       "name": "El Mehdi Kamal",
-      "url": "https://mehdikamel.com",
+      "url": "https://mehdikamal.com",
       "jobTitle": "Fitness Coach",
       "sameAs": [
         "https://instagram.com/mehdikamal___"
@@ -58,7 +109,20 @@
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div class="shell-header" aria-hidden="true">
+      <img class="shell-logo" src="/logo.png" alt="" width="28" height="28" />
+    </div>
+    <section class="shell-hero" aria-hidden="true">
+      <div class="shell-frame">
+        <img class="shell-poster" src="/hero-poster-1280w.webp" alt="" width="1280" height="1920" fetchpriority="high" />
+        <div class="shell-grad"></div>
+        <div class="shell-copy">
+          <h1 class="shell-h1">You're building your career. Don't let your body fall behind.</h1>
+        </div>
+      </div>
+    </section>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

@@ -13,7 +13,7 @@ const rawTranslations = {
     coaching: { en: "Coaching", ar: "Coaching", fr: "Coaching" },
     results: { en: "Results", ar: "النتائج", fr: "Résultats" },
     faq: { en: "FAQ", ar: "FAQ", fr: "FAQ" },
-    products: { en: "Products", ar: "Products", fr: "Produits" },
+    products: { en: "Products", ar: "المنتجات", fr: "Produits" },
     applyNow: { en: "Apply for coaching", ar: "بدا معايا", fr: "Postuler au coaching" },
     backToHome: { en: "Portal", ar: "رجع للصفحة الرئيسية", fr: "Portail" },
     back: { en: "Back", ar: "رجوع", fr: "Retour" },
@@ -52,7 +52,7 @@ const rawTranslations = {
     followers: { en: "followers", ar: "followers", fr: "abonnés" },
     description1: {
       en: "4+ years coaching. 500+ clients. 534K on Instagram. Morocco-based. 100% natural.",
-      ar: "+4 سنين فـ coaching. +500 clients. 534K فـ Instagram. من المغرب. 100% natural.",
+      ar: "+4 سنين فـ coaching. +500 clients. +534K على Instagram. من المغرب. 100% natural.",
       fr: "4+ ans de coaching. 500+ clients. 534K sur Instagram. Basé au Maroc. 100% naturel.",
     },
     description2: {
@@ -350,6 +350,7 @@ const rawTranslations = {
 
   sticky: {
     apply: { en: "Apply for coaching", ar: "بدا معايا", fr: "Postuler au coaching" },
+    products: { en: "Products", ar: "المنتجات", fr: "Produits" },
   },
 
   modal: {

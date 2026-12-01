@@ -52,7 +52,7 @@ const Header = ({ variant }: HeaderProps) => {
       href: "#offer",
     },
     {
-      label: language === "en" ? "Products" : language === "fr" ? "Produits" : "Products",
+      label: language === "en" ? "Products" : language === "fr" ? "Produits" : "المنتجات",
       href: "#products",
     },
     {

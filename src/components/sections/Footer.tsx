@@ -47,7 +47,7 @@ const Footer = () => {
   return (
     <footer
       data-nav-theme="dark"
-      className="surface-footer relative overflow-hidden pt-6 md:pt-8 pb-10 border-t border-line-dark"
+      className="surface-footer relative overflow-hidden pt-0 md:pt-2 pb-10 border-t border-line-dark -mt-8 md:-mt-12"
     >
       <svg
         ref={streakRef}
@@ -84,7 +84,7 @@ const Footer = () => {
 
       <div className="container-tight px-5 md:px-8 relative z-10">
         <div className={cn("flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12", isRTL && "md:flex-row-reverse")}>
-          <PillButton href={IG_DM_URL} label={language === "en" ? "Apply for coaching" : language === "fr" ? "Postuler au coaching" : "بدا معايا"} variant="glass" className="!border-crimson !text-crimson-ui" target="_blank" rel="noopener noreferrer" />
+          <PillButton href={IG_DM_URL} label={language === "en" ? "Apply for coaching" : language === "fr" ? "Postuler au coaching" : "بدا معايا"} variant="ink" className="!bg-crimson !border-crimson !text-paper" target="_blank" rel="noopener noreferrer" />
           <button
             type="button"
             onClick={() => scrollTo(0, { duration: 1.4 })}
