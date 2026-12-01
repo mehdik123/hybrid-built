@@ -30,3 +30,4 @@ gumroad/publish*.json
 *.njsproj
 *.sln
 *.sw?
+.vercel
