@@ -33,6 +33,11 @@ export const quizCopy = {
     ar: "فـ دقيقة تشوف واش الـ coaching مناسب ليك",
     fr: "En 1 minute, vois si le coaching te convient",
   } as Localized,
+  openRow: {
+    en: "Check if coaching fits you (1 min)",
+    ar: "شوف واش الـ coaching مناسب ليك (دقيقة)",
+    fr: "Vois si le coaching te convient (1 min)",
+  } as Localized,
   summaryTitle: {
     en: "Your answers",
     ar: "أجوبتك",

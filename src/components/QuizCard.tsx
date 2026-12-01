@@ -10,9 +10,11 @@ import { cn } from "@/lib/utils";
 type QuizCardProps = {
   className?: string;
   compact?: boolean;
+  /** Short line rendered inside the card, above the step label. */
+  helper?: string;
 };
 
-const QuizCard = ({ className, compact }: QuizCardProps) => {
+const QuizCard = ({ className, compact, helper }: QuizCardProps) => {
   const { language, isRTL } = useLanguage();
   const { step, answers, done, setAnswer, next, summaryParams } = useQuiz();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -36,12 +38,15 @@ const QuizCard = ({ className, compact }: QuizCardProps) => {
   return (
     <div
       className={cn(
-        "rounded-media bg-ink/92 text-paper backdrop-blur-md border border-paper/10 shadow-2xl shadow-black/40",
+        "rounded-media bg-[rgba(10,10,10,0.82)] text-paper border border-paper/10",
         compact ? "p-4 max-w-full" : "p-5 md:p-6 max-w-[420px] w-full",
         className
       )}
       dir={isRTL ? "rtl" : "ltr"}
     >
+      {helper ? (
+        <p className="font-label text-[13px] font-medium text-paper/85 tracking-[0.02em] mb-3">{helper}</p>
+      ) : null}
       <div className="flex items-center justify-between gap-3 mb-3">
         <p className="font-label text-[11px] uppercase tracking-[0.14em] text-crimson-ui">
           {done

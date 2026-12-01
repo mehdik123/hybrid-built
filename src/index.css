@@ -633,14 +633,6 @@
     width: 48px;
     height: 48px;
     color: var(--crimson);
-    animation: motif-spin 20s linear infinite;
-    will-change: transform;
-  }
-
-  @keyframes motif-spin {
-    to {
-      transform: rotate(360deg);
-    }
   }
 }
 
@@ -659,9 +651,86 @@
   will-change: transform;
 }
 
-[data-motion="reduced"] .phone-float,
-[data-motion="reduced"] .signature-motif {
+[data-motion="reduced"] .phone-float {
   animation: none;
+}
+
+/* ——— Hero ——— */
+.hero-frame--desktop {
+  height: calc(100svh - var(--inset-frame) * 2);
+  min-height: 500px;
+}
+.hero-frame--mobile {
+  min-height: calc(100svh - var(--inset-frame) * 2);
+}
+.hero-h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.012em;
+  text-wrap: balance;
+}
+.hero-h1 > span {
+  text-wrap: balance;
+}
+.hero-h1--desktop {
+  font-size: clamp(48px, 5.2vw, 92px);
+  line-height: 0.9;
+}
+.hero-h1--mobile {
+  font-size: clamp(34px, 9.5vw, 44px);
+  line-height: 0.92;
+}
+.hero-copy {
+  width: min(62%, calc(100% - 380px - 7rem));
+}
+.hero-sub {
+  font-family: var(--font-body);
+  font-size: var(--text-body-l);
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+}
+[dir="rtl"] .hero-h1 {
+  font-family: var(--font-display-ar);
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+[dir="rtl"] .hero-sub {
+  font-family: var(--font-body-ar);
+  letter-spacing: 0;
+  line-height: 1.7;
+}
+.hero-scrim--side {
+  background: linear-gradient(90deg, rgba(10, 10, 10, 0.72) 0%, rgba(10, 10, 10, 0.4) 40%, rgba(10, 10, 10, 0) 70%);
+}
+.hero-scrim--side-rtl {
+  background: linear-gradient(270deg, rgba(10, 10, 10, 0.72) 0%, rgba(10, 10, 10, 0.4) 40%, rgba(10, 10, 10, 0) 70%);
+}
+.hero-scrim--bottom {
+  background: linear-gradient(0deg, rgba(10, 10, 10, 0.85) 0%, rgba(10, 10, 10, 0.35) 30%, rgba(10, 10, 10, 0) 55%);
+}
+.hero-scrim--mobile {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 10, 10, 0.4) 0%,
+    rgba(10, 10, 10, 0.2) 22%,
+    rgba(10, 10, 10, 0) 42%,
+    rgba(10, 10, 10, 0) 50%,
+    rgba(10, 10, 10, 0.85) 100%
+  );
+}
+@media (min-width: 768px) and (max-height: 700px) {
+  .hero-h1--desktop {
+    font-size: clamp(44px, 4.6vw, 72px);
+  }
+  .hero-sub {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
 }
 
 [data-motion="reduced"] .btn-pill__label > span,
@@ -684,6 +753,10 @@ html[data-surface="red"] .site-crosshair,
 [data-surface="dark"] .site-crosshair,
 [data-surface="red"] .site-crosshair {
   opacity: 1;
+}
+
+html[data-stage="video"] .site-crosshair {
+  opacity: 0;
 }
 
 .site-crosshair__h,
