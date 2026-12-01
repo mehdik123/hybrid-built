@@ -1,186 +1,243 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
 import { ASSETS } from "@/lib/constants";
-import LazyVideo from "@/components/LazyVideo";
-import { Flip, gsap, prefersReducedMotion, isTouchDevice, registerGsap } from "@/lib/gsap";
+import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
+import { gsap, prefersReducedMotion, registerGsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
+
+const playLabel = {
+  en: "Play the client story",
+  fr: "Lire l’histoire client",
+  ar: "شوف رأيهم",
+} as const;
 
 const ClientStoryVideo = () => {
   const { language, isRTL } = useLanguage();
   const t = landing.proof.voice;
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const cardRef = useRef<HTMLButtonElement>(null);
+  const { lenis } = useSmoothScroll();
+  const playBtnRef = useRef<HTMLButtonElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const cursorRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const titleId = useId();
 
-  useEffect(() => {
-    if (isTouchDevice() || !wrapRef.current || !cursorRef.current) return;
-    const section = wrapRef.current;
-    const cursor = cursorRef.current;
-    const xTo = gsap.quickTo(cursor, "x", { duration: 0.35, ease: "power3" });
-    const yTo = gsap.quickTo(cursor, "y", { duration: 0.35, ease: "power3" });
-    gsap.set(cursor, { opacity: 0, scale: 0 });
-
-    const onMove = (e: MouseEvent) => {
-      const r = section.getBoundingClientRect();
-      xTo(e.clientX - r.left - 48);
-      yTo(e.clientY - r.top - 48);
-    };
-    const show = () => gsap.to(cursor, { opacity: 1, scale: 1, duration: 0.25 });
-    const hide = () => gsap.to(cursor, { opacity: 0, scale: 0, duration: 0.2 });
-
-    section.addEventListener("mousemove", onMove);
-    section.addEventListener("mouseenter", show);
-    section.addEventListener("mouseleave", hide);
-    return () => {
-      section.removeEventListener("mousemove", onMove);
-      section.removeEventListener("mouseenter", show);
-      section.removeEventListener("mouseleave", hide);
-    };
-  }, []);
-
-  const openFullscreen = () => {
-    registerGsap();
-    const card = cardRef.current;
-    const video = videoRef.current;
-    if (!card) return;
-
-    if (prefersReducedMotion()) {
-      setOpen(true);
-      void video?.play();
-      return;
-    }
-
-    const state = Flip.getState(card);
+  const openLightbox = () => {
     setOpen(true);
-    requestAnimationFrame(() => {
-      Flip.from(state, {
-        duration: 0.9,
-        ease: "expo.inOut",
-        absolute: true,
-        onComplete: () => {
-          if (video) {
-            video.muted = false;
-            video.controls = true;
-            void video.play();
-          }
-        },
-      });
-    });
   };
 
-  const closeFullscreen = () => {
-    const card = cardRef.current;
+  const closeLightbox = () => {
     const video = videoRef.current;
-    video?.pause();
     if (video) {
-      video.muted = true;
-      video.controls = false;
+      video.pause();
+      if (video.ended) video.currentTime = 0;
     }
-    if (!card || prefersReducedMotion()) {
-      setOpen(false);
-      return;
-    }
-    const state = Flip.getState(card);
     setOpen(false);
-    requestAnimationFrame(() => {
-      Flip.from(state, { duration: 0.7, ease: "expo.inOut", absolute: true });
-    });
+    requestAnimationFrame(() => playBtnRef.current?.focus());
   };
 
+  // Lock scroll + focus trap while open
   useEffect(() => {
     if (!open) return;
+    registerGsap();
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    lenis?.stop();
+
+    const modal = modalRef.current;
+    const video = videoRef.current;
+    const backdrop = modal?.querySelector<HTMLElement>("[data-lightbox-backdrop]");
+    const panel = modal?.querySelector<HTMLElement>("[data-lightbox-panel]");
+
+    if (prefersReducedMotion()) {
+      if (backdrop) gsap.set(backdrop, { opacity: 1 });
+      if (panel) gsap.set(panel, { opacity: 1, scale: 1 });
+    } else {
+      if (backdrop) gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" });
+      if (panel) {
+        gsap.fromTo(
+          panel,
+          { opacity: 0, scale: 0.96 },
+          { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out" }
+        );
+      }
+    }
+
+    if (video) {
+      video.muted = false;
+      video.controls = true;
+      void video.play().catch(() => undefined);
+    }
+
+    const focusables = () =>
+      Array.from(
+        modal?.querySelectorAll<HTMLElement>(
+          'button, [href], video, [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      ).filter((el) => !el.hasAttribute("disabled"));
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeFullscreen();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeLightbox();
+        return;
+      }
+      if (e.key !== "Tab" || !modal) return;
+      const nodes = focusables();
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
+
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+    // Focus close button for keyboard users
+    modal?.querySelector<HTMLButtonElement>("[data-lightbox-close]")?.focus();
+
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = prevOverflow;
+      lenis?.start();
+    };
+    // closeLightbox is stable enough for this effect's lifecycle
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, lenis]);
+
+  const card = (
+    <button
+      ref={playBtnRef}
+      type="button"
+      onClick={openLightbox}
+      className="group relative mx-auto block w-full overflow-hidden rounded-[16px] bg-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson max-md:h-auto max-md:max-w-full md:h-[min(78vh,720px)] md:max-w-[min(100%,calc(min(78vh,720px)*9/16))]"
+      style={{ aspectRatio: "9 / 16" }}
+      aria-label={playLabel[language]}
+      aria-haspopup="dialog"
+    >
+      <img
+        src={ASSETS.testimonialCover}
+        alt=""
+        width={720}
+        height={1280}
+        className="absolute inset-0 h-full w-full object-cover"
+        loading="lazy"
+        decoding="async"
+      />
+      <span className="absolute inset-0 z-[1] flex items-center justify-center">
+        <span className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-paper text-ink transition-transform duration-300 group-hover:scale-[1.06]">
+          <span
+            className="ml-1 block border-y-[11px] border-y-transparent border-l-[18px] border-l-ink"
+            aria-hidden
+          />
+        </span>
+      </span>
+    </button>
+  );
+
+  const lightbox =
+    open && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={modalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            className="fixed inset-0 z-[200] flex items-center justify-center"
+            style={{ overscrollBehavior: "contain" }}
+          >
+            <button
+              type="button"
+              data-lightbox-backdrop
+              className="absolute inset-0 bg-ink/94 border-0 cursor-default"
+              aria-label="Close"
+              onClick={closeLightbox}
+            />
+            <div
+              data-lightbox-panel
+              className="relative z-[1] flex flex-col items-center"
+              style={{
+                height: "min(92vh, 1280px)",
+                maxWidth: "92vw",
+                aspectRatio: "9 / 16",
+                width: "auto",
+              }}
+            >
+              <p id={titleId} className="sr-only">
+                {t.title[language]}
+              </p>
+              <button
+                type="button"
+                data-lightbox-close
+                onClick={closeLightbox}
+                className="absolute z-[2] h-11 w-11 rounded-full border border-paper/40 bg-ink/60 text-paper flex items-center justify-center"
+                style={{
+                  top: "max(12px, env(safe-area-inset-top))",
+                  insetInlineEnd: "max(12px, env(safe-area-inset-right))",
+                }}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+              <video
+                ref={videoRef}
+                className="h-full w-full rounded-[12px] bg-ink object-contain"
+                poster={ASSETS.testimonialCover}
+                playsInline
+                controls
+                preload="none"
+              >
+                <source src={ASSETS.testimonialVideoWebm} type="video/webm" />
+                <source src={ASSETS.testimonialVideo} type="video/mp4" />
+              </video>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
 
   return (
     <section
-      ref={wrapRef}
       data-nav-theme="dark"
-      className="surface-ink relative py-10 md:py-14"
+      className="surface-ink relative py-10 md:py-14 px-[clamp(1.25rem,4vw,3.5rem)]"
       id="video-testimonial"
     >
-      {!isTouchDevice() ? (
-        <div
-          ref={cursorRef}
-          className="pointer-events-none absolute z-20 hidden md:flex h-24 w-24 items-center justify-center rounded-full bg-crimson text-paper font-label text-[11px] tracking-[0.16em] uppercase opacity-0 scale-0"
-          aria-hidden
-        >
-          PLAY
+      <div className="container-tight">
+        {/* Mobile: title above card */}
+        <div className={cn("mb-6 md:hidden", isRTL && "text-right")}>
+          <p className="eyebrow text-crimson-ui mb-3">{t.tag[language]}</p>
+          <h2 className="text-display-xl text-paper">{t.title[language]}</h2>
+          <p className="mt-3 text-body-l text-paper/75 max-w-md">{t.line[language]}</p>
         </div>
-      ) : null}
 
-      <button
-        ref={cardRef}
-        type="button"
-        onClick={open ? closeFullscreen : openFullscreen}
-        className={cn(
-          "inset-frame relative mx-auto block w-[calc(100%-var(--inset-frame)*2)] overflow-hidden text-left group",
-          open &&
-            "!fixed !inset-0 !m-0 !w-screen !h-screen !rounded-none z-[120] cursor-default"
-        )}
-        aria-label={t.cta[language]}
-      >
-        <div className="relative aspect-[16/10] md:aspect-[21/9] max-h-[80vh] w-full h-full bg-ink mx-auto">
-          <LazyVideo
-            ref={videoRef}
-            className="absolute inset-0 h-full w-full object-cover"
-            poster={ASSETS.testimonialCover}
-            src={ASSETS.testimonialVideo}
-            webmSrc={ASSETS.testimonialVideoWebm}
-            muted
-            playsInline
-            loop={!open}
-            autoPlay={false}
-          />
-          {!open && (
-            <div
-              className="pointer-events-none absolute inset-0 z-[1]"
-              style={{
-                background: "linear-gradient(to top, rgba(10,10,10,0.7), transparent 45%)",
-              }}
-            />
+        <div
+          className={cn(
+            "grid gap-8 lg:gap-14 items-center",
+            "md:grid-cols-2"
           )}
-          {!open && (
-            <>
-              <p
-                className={cn(
-                  "absolute bottom-6 left-6 md:bottom-10 md:left-10 text-display-l md:text-display-xl text-paper z-10 max-w-[90%]",
-                  isRTL && "left-auto right-6 md:right-10 text-right"
-                )}
-              >
-                {t.title[language]}
-              </p>
-              <span className="absolute inset-0 flex items-center justify-center z-10">
-                <span className="flex h-24 w-24 items-center justify-center rounded-full bg-paper text-ink transition-transform duration-300 group-hover:scale-[1.06]">
-                  <span
-                    className="ml-1 block border-y-[10px] border-y-transparent border-l-[16px] border-l-ink"
-                    aria-hidden
-                  />
-                </span>
-              </span>
-            </>
-          )}
-          {open && (
-            <span
-              className="absolute top-5 end-5 z-20 h-10 w-10 rounded-full border border-paper/40 text-paper flex items-center justify-center"
-              onClick={(e) => {
-                e.stopPropagation();
-                closeFullscreen();
-              }}
-              role="presentation"
-            >
-              ✕
-            </span>
-          )}
+        >
+          <div
+            className={cn(
+              "flex justify-center md:justify-start",
+              "max-md:mx-auto max-md:w-[min(78vw,340px)]"
+            )}
+          >
+            {card}
+          </div>
+
+          <div className={cn("hidden md:block", isRTL && "text-right md:order-first")}>
+            <p className="eyebrow text-crimson-ui mb-4">{t.tag[language]}</p>
+            <h2 className="text-display-xl text-paper">{t.title[language]}</h2>
+            <p className="mt-5 text-body-l text-paper/75 max-w-md">{t.line[language]}</p>
+          </div>
         </div>
-      </button>
+      </div>
+      {lightbox}
     </section>
   );
 };
