@@ -397,8 +397,10 @@ const ResultsSlider = () => {
         </div>
       </div>
 
+      {/* Track is always LTR: horizontalLoop measures offsetLeft and breaks under dir=rtl */}
       <div
         ref={scrollerRef}
+        dir="ltr"
         className={cn(
           "w-full",
           reduced && "overflow-x-auto overscroll-x-contain scrollbar-none"
@@ -407,11 +409,11 @@ const ResultsSlider = () => {
       >
         <div
           ref={trackRef}
+          dir="ltr"
           className={cn(
             "flex px-[var(--inset-frame)] w-max",
             "max-md:gap-3 md:gap-4",
-            reduced && "max-md:snap-x max-md:snap-mandatory",
-            isRTL && reduced && "max-md:flex-row-reverse"
+            reduced && "max-md:snap-x max-md:snap-mandatory"
           )}
         >
           {RESULTS_PAIR_ORDER.map((pairIndex, i) => (
