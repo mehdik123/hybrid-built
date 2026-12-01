@@ -7,12 +7,7 @@ import { useLineReveal } from "@/motion/useLineReveal";
 import { horizontalLoop, type HorizontalLoopTimeline } from "@/motion/horizontalLoop";
 import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
 import { useMotionMode } from "@/hooks/useMotionMode";
-import {
-  gsap,
-  prefersReducedMotion,
-  isTouchDevice,
-  registerGsap,
-} from "@/lib/gsap";
+import { gsap, prefersReducedMotion, isTouchDevice, registerGsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 
 const PAIR_COUNT = RESULTS_PAIR_ORDER.length;
@@ -26,18 +21,24 @@ const ResultsSlider = () => {
   const { getVelocity } = useSmoothScroll();
   const { reduced } = useMotionMode();
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const indexRef = useRef(0);
   const loopRef = useRef<HorizontalLoopTimeline | null>(null);
+  const resumeTimer = useRef<number | null>(null);
   const [index, setIndex] = useState(0);
   const [lateReady, setLateReady] = useState(false);
+  const [inView, setInView] = useState(false);
+
+  const isMobile =
+    typeof window !== "undefined" &&
+    (isTouchDevice() || window.matchMedia("(max-width: 767px)").matches);
 
   useLineReveal(titleRef);
 
-  // After hero paints, mark remaining images ready to inject
   useEffect(() => {
     const run = () => setLateReady(true);
     const idle =
@@ -51,9 +52,39 @@ const ResultsSlider = () => {
     };
   }, []);
 
+  // Pause loop when section leaves view
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: "200px", threshold: 0 }
+    );
+    io.observe(section);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const loop = loopRef.current;
+    const track = trackRef.current;
+    if (!loop || !track) return;
+    if (inView) {
+      track.style.willChange = "transform";
+      if (!reduced && !loop.paused()) return;
+      if (!reduced) {
+        gsap.to(loop, { timeScale: isMobile ? 0.35 : isRTL ? -0.5 : 0.5, duration: 0.6 });
+        loop.play();
+      }
+    } else {
+      track.style.willChange = "auto";
+      loop.pause();
+    }
+  }, [inView, reduced, isMobile, isRTL]);
+
   useEffect(() => {
     registerGsap();
     const track = trackRef.current;
+    const scroller = scrollerRef.current;
     const section = sectionRef.current;
     const cursor = cursorRef.current;
     if (!track || !section) return;
@@ -62,89 +93,134 @@ const ResultsSlider = () => {
     if (!cards.length) return;
 
     const cleanups: Array<() => void> = [];
+    const mobile = isTouchDevice() || window.matchMedia("(max-width: 767px)").matches;
 
-    if (prefersReducedMotion()) {
-      gsap.set(cards, { opacity: 1, clearProps: "transform,clipPath" });
+    const bindWipes = () => {
       cards.forEach((card) => {
         const after = card.querySelector<HTMLElement>("[data-after]");
-        if (after) gsap.set(after, { clipPath: "inset(0 0% 0 0)" });
+        const wipeLine = card.querySelector<HTMLElement>("[data-wipe-line]");
+        if (!after || prefersReducedMotion()) return;
+
+        const io = new IntersectionObserver(
+          ([entry]) => {
+            if (!entry.isIntersecting) return;
+            io.disconnect();
+            gsap.set(after, { clipPath: "inset(0 100% 0 0)" });
+            if (wipeLine) gsap.set(wipeLine, { left: "0%", opacity: 1 });
+            const wipe = gsap.timeline({ delay: 0.3 });
+            wipe.to(after, { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: "power3.inOut" }, 0);
+            if (wipeLine) {
+              wipe.to(wipeLine, { left: "100%", duration: 0.8, ease: "power3.inOut" }, 0);
+              wipe.set(wipeLine, { opacity: 0 });
+            }
+            cleanups.push(() => wipe.kill());
+          },
+          { threshold: 0.35 }
+        );
+        io.observe(card);
+        cleanups.push(() => io.disconnect());
       });
-      return () => undefined;
+    };
+
+    // Reduced motion only: native scroller fallback
+    if (prefersReducedMotion()) {
+      gsap.set(cards, { opacity: 1, clearProps: "transform,clipPath,x,y,rotation" });
+      gsap.set(track, { clearProps: "transform,x" });
+      bindWipes();
+      if (scroller) {
+        const onScroll = () => {
+          const card = cards[0];
+          if (!card) return;
+          const w = card.offsetWidth + 12;
+          const i = Math.round(Math.abs(scroller.scrollLeft) / Math.max(1, w));
+          const next = ((i % PAIR_COUNT) + PAIR_COUNT) % PAIR_COUNT;
+          indexRef.current = next;
+          setIndex(next);
+          if (progressRef.current) {
+            progressRef.current.style.width = `${((next + 1) / PAIR_COUNT) * 100}%`;
+          }
+        };
+        scroller.addEventListener("scroll", onScroll, { passive: true });
+        cleanups.push(() => scroller.removeEventListener("scroll", onScroll));
+      }
+      return () => cleanups.forEach((fn) => fn());
     }
 
     gsap.set(cards, {
-      x: 140,
-      rotation: 3,
-      clipPath: "inset(0 0 0 100% round 16px)",
+      x: mobile ? 40 : 140,
+      rotation: mobile ? 0 : 3,
+      clipPath: mobile ? "none" : "inset(0 0 0 100% round 16px)",
       opacity: 1,
     });
 
     let loopStarted = false;
+    const baseSpeed = mobile ? 0.35 : 0.5;
+    const signedSpeed = isRTL ? -baseSpeed : baseSpeed;
+
+    const scheduleResume = () => {
+      if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+      resumeTimer.current = window.setTimeout(() => {
+        const loop = loopRef.current;
+        if (!loop) return;
+        loop.play();
+        gsap.to(loop, { timeScale: signedSpeed, duration: 0.6, overwrite: true });
+      }, 2500);
+    };
+
     const startLoop = () => {
       if (loopStarted) return;
       loopStarted = true;
       gsap.set(cards, { clearProps: "x,rotation,clipPath" });
+      bindWipes();
 
-      cards.forEach((card) => {
-        const after = card.querySelector<HTMLElement>("[data-after]");
-        const wipeLine = card.querySelector<HTMLElement>("[data-wipe-line]");
-        if (!after) return;
-        gsap.set(after, { clipPath: "inset(0 100% 0 0)" });
-        if (wipeLine) gsap.set(wipeLine, { left: "0%" });
-
-        const wipe = gsap.timeline({
-          scrollTrigger: { trigger: card, start: "top 70%", once: true },
-          delay: 0.3,
-        });
-        wipe.to(after, { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: "power3.inOut" }, 0);
-        if (wipeLine) wipe.to(wipeLine, { left: "100%", duration: 0.8, ease: "power3.inOut" }, 0);
-        wipe.set(wipeLine, { opacity: 0 });
-        cleanups.push(() => {
-          wipe.scrollTrigger?.kill();
-          wipe.kill();
-        });
-      });
-
-      const gap = window.matchMedia("(min-width: 768px)").matches ? 16 : 16;
+      const gap = mobile ? 12 : 16;
       const loop = horizontalLoop(cards, {
-        speed: 0.5,
+        speed: baseSpeed,
         paused: false,
         repeat: -1,
         reversed: isRTL,
         paddingRight: gap,
-        draggable: !isTouchDevice() && window.matchMedia("(min-width: 768px)").matches,
+        draggable: true,
         onChange: (_el, i) => {
           const next = ((i % PAIR_COUNT) + PAIR_COUNT) % PAIR_COUNT;
           indexRef.current = next;
           setIndex(next);
         },
+        onPress: () => {
+          if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+          gsap.to(loopRef.current, { timeScale: 0, duration: 0.15, overwrite: true });
+        },
+        onRelease: scheduleResume,
+        onThrowComplete: scheduleResume,
       });
       loopRef.current = loop;
-      gsap.set(loop, { timeScale: isRTL ? -0.5 : 0.5 });
+      gsap.set(loop, { timeScale: signedSpeed });
 
       const rampPause = () => gsap.to(loop, { timeScale: 0, duration: 0.6, overwrite: true });
       const rampPlay = () =>
-        gsap.to(loop, { timeScale: isRTL ? -0.5 : 0.5, duration: 0.6, overwrite: true });
-      section.addEventListener("pointerenter", rampPause);
-      section.addEventListener("pointerleave", rampPlay);
+        gsap.to(loop, { timeScale: signedSpeed, duration: 0.6, overwrite: true });
+      if (!mobile) {
+        section.addEventListener("pointerenter", rampPause);
+        section.addEventListener("pointerleave", rampPlay);
+      }
 
       const velocityTick = () => {
+        if (mobile) return;
         const velocity = getVelocity();
         if (Math.abs(velocity) < 0.4) return;
-        const base = isRTL ? -0.5 : 0.5;
         const boost = gsap.utils.clamp(-3, 3, velocity * 0.05) * (isRTL ? -1 : 1);
         gsap.to(loop, {
-          timeScale: boost || base,
+          timeScale: boost || signedSpeed,
           duration: 0.2,
           overwrite: true,
           onComplete: () => {
-            gsap.to(loop, { timeScale: base, duration: 0.8, ease: "power2.out" });
+            gsap.to(loop, { timeScale: signedSpeed, duration: 0.8, ease: "power2.out" });
           },
         });
       };
       const velocityId = window.setInterval(velocityTick, 120);
 
-      if (loop.draggable) {
+      if (loop.draggable && !mobile) {
         const d = loop.draggable;
         const onDrag = () => {
           const v = d.getVelocity("x");
@@ -181,9 +257,12 @@ const ResultsSlider = () => {
       );
 
       cleanups.push(() => {
-        section.removeEventListener("pointerenter", rampPause);
-        section.removeEventListener("pointerleave", rampPlay);
+        if (!mobile) {
+          section.removeEventListener("pointerenter", rampPause);
+          section.removeEventListener("pointerleave", rampPlay);
+        }
         window.clearInterval(velocityId);
+        if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
         progressTween.kill();
         loop.kill();
         loopRef.current = null;
@@ -194,15 +273,16 @@ const ResultsSlider = () => {
       const imgs = Array.from(
         track.querySelectorAll<HTMLImageElement>("[data-card][data-eager] img")
       );
-      await Promise.all(
-        imgs.map((img) =>
-          img.decode().catch(() => undefined)
-        )
-      );
+      await Promise.all(imgs.map((img) => img.decode().catch(() => undefined)));
     };
 
     let enter: gsap.core.Tween | null = null;
     void waitFirstFour().then(() => {
+      if (mobile) {
+        gsap.set(cards, { x: 0, rotation: 0, clipPath: "none" });
+        startLoop();
+        return;
+      }
       enter = gsap.to(cards, {
         x: 0,
         rotation: 0,
@@ -260,12 +340,12 @@ const ResultsSlider = () => {
       else loop.previous({ duration: 0.55, ease: "power2.out" });
       return;
     }
-    const track = trackRef.current;
-    if (!track) return;
-    gsap.to(track, {
-      x: `+=${dir * (isRTL ? 1 : -1) * 320}`,
-      duration: 0.55,
-      ease: "power3.out",
+    const scroller = scrollerRef.current;
+    const card = trackRef.current?.querySelector<HTMLElement>("[data-card]");
+    if (!scroller || !card) return;
+    scroller.scrollBy({
+      left: (card.offsetWidth + 12) * dir * (isRTL ? -1 : 1),
+      behavior: "smooth",
     });
   };
 
@@ -278,7 +358,7 @@ const ResultsSlider = () => {
       id="proof"
       ref={sectionRef}
       data-nav-theme="dark"
-      className="surface-ink overflow-hidden relative md:cursor-none cursor-auto pt-[var(--section-pad,clamp(3.5rem,8vw,6.5rem))] pb-16"
+      className="surface-ink relative overflow-hidden md:cursor-none cursor-auto pt-[var(--section-pad,clamp(3.5rem,8vw,6.5rem))] pb-16"
     >
       {!isTouchDevice() ? (
         <div
@@ -318,27 +398,37 @@ const ResultsSlider = () => {
       </div>
 
       <div
-        ref={trackRef}
+        ref={scrollerRef}
         className={cn(
-          "flex gap-4 px-[var(--inset-frame)] w-max will-change-transform",
-          reduced && "max-md:overflow-x-auto max-md:snap-x max-md:snap-mandatory max-md:w-full scrollbar-none",
-          isRTL && reduced && "flex-row-reverse"
+          "w-full",
+          reduced && "overflow-x-auto overscroll-x-contain scrollbar-none"
         )}
+        style={reduced ? { WebkitOverflowScrolling: "touch", touchAction: "pan-x pan-y" } : undefined}
       >
-        {RESULTS_PAIR_ORDER.map((pairIndex, i) => (
-          <ResultCard
-            key={pairIndex}
-            pairIndex={pairIndex}
-            before={photoSrc(pairIndex, "before")}
-            after={photoSrc(pairIndex, "after")}
-            beforeLabel={t.before[language]}
-            afterLabel={t.after[language]}
-            isRTL={isRTL}
-            reduced={reduced}
-            eager={i < 4 || lateReady}
-            priority={i < 4}
-          />
-        ))}
+        <div
+          ref={trackRef}
+          className={cn(
+            "flex px-[var(--inset-frame)] w-max",
+            "max-md:gap-3 md:gap-4",
+            reduced && "max-md:snap-x max-md:snap-mandatory",
+            isRTL && reduced && "max-md:flex-row-reverse"
+          )}
+        >
+          {RESULTS_PAIR_ORDER.map((pairIndex, i) => (
+            <ResultCard
+              key={pairIndex}
+              pairIndex={pairIndex}
+              before={photoSrc(pairIndex, "before")}
+              after={photoSrc(pairIndex, "after")}
+              beforeLabel={t.before[language]}
+              afterLabel={t.after[language]}
+              isRTL={isRTL}
+              reduced={reduced}
+              eager={i < 4 || lateReady}
+              priority={i < 4}
+            />
+          ))}
+        </div>
       </div>
 
       <div className="container-tight mt-8 flex items-center gap-4">
@@ -403,7 +493,7 @@ const ResultCard = ({
       className="snap-start shrink-0 overflow-hidden rounded-[16px] bg-ink-2"
       style={
         {
-          ["--pair-w"]: "clamp(140px, 28vw, 200px)",
+          ["--pair-w"]: "clamp(118px, 30vw, 200px)",
           width: "calc(2 * var(--pair-w) + 2px)",
         } as CSSProperties
       }
@@ -446,12 +536,13 @@ const PhotoSlot = ({
 }) => {
   const [visible, setVisible] = useState(false);
   const [href, setHref] = useState(src);
+  const [failed, setFailed] = useState(false);
 
   if (!eager) {
     return (
       <div
         className="relative bg-ink-2"
-        style={{ width: "var(--pair-w, 200px)", aspectRatio: "3 / 4" }}
+        style={{ width: "var(--pair-w, 118px)", aspectRatio: "3 / 4" }}
       />
     );
   }
@@ -459,40 +550,50 @@ const PhotoSlot = ({
   return (
     <div
       className="relative overflow-hidden bg-ink-2"
-      style={{ width: "var(--pair-w, 200px)", aspectRatio: "3 / 4", maxWidth: "240px" }}
+      style={{ width: "var(--pair-w, 118px)", aspectRatio: "3 / 4", maxWidth: "240px" }}
     >
-      <img
+      <div
         data-after={wipe ? "" : undefined}
-        src={href}
-        alt=""
-        width={200}
-        height={267}
-        className="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-300"
-        style={{
-          opacity: visible ? 1 : 0,
-          ...(wipe ? { clipPath: "inset(0 100% 0 0)" } : null),
-        }}
-        loading={priority ? "eager" : "eager"}
-        fetchPriority={priority ? "high" : "auto"}
-        decoding="async"
-        draggable={false}
-        onLoad={() => setVisible(true)}
-        onError={() => {
-          if (href !== fallback) setHref(fallback);
-        }}
-      />
+        className="absolute inset-0"
+        style={{ clipPath: "inset(0 0% 0 0)" }}
+      >
+        {!failed ? (
+          <img
+            src={href}
+            alt=""
+            width={118}
+            height={157}
+            className="absolute inset-0 h-full w-full object-cover object-top"
+            style={{ opacity: visible ? 1 : 0 }}
+            loading="eager"
+            fetchPriority={priority ? "high" : "auto"}
+            decoding="async"
+            draggable={false}
+            onLoad={() => setVisible(true)}
+            onError={() => {
+              if (href !== fallback) setHref(fallback);
+              else {
+                setFailed(true);
+                setVisible(true);
+              }
+            }}
+          />
+        ) : null}
+      </div>
       {wipe ? (
         <div
           data-wipe-line
-          className="absolute top-0 bottom-0 w-[2px] bg-crimson z-[2] pointer-events-none"
+          className="absolute top-0 bottom-0 w-[2px] bg-crimson z-[2] pointer-events-none opacity-0"
           style={{ left: 0 }}
           aria-hidden
         />
       ) : null}
       <span
         className={cn(
-          "absolute top-2 start-2 z-[3] font-label text-[10px] font-semibold tracking-[0.12em] uppercase px-2 py-1 rounded-sm",
-          tone === "after" ? "bg-crimson text-paper" : "bg-ink/70 text-paper"
+          "absolute top-2 start-2 z-[3] font-label text-[10px] font-semibold tracking-[0.12em] uppercase px-2 py-1",
+          tone === "after"
+            ? "bg-crimson text-paper"
+            : "bg-ink/85 text-paper border border-paper/20"
         )}
       >
         {label}

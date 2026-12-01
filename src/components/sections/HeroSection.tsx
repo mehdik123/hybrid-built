@@ -9,15 +9,12 @@ import { useLineReveal } from "@/motion/useLineReveal";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 import { gsap, ScrollTrigger, prefersReducedMotion, isMobileViewport } from "@/lib/gsap";
 import { ASSETS } from "@/lib/constants";
-import heroVideoSrc from "@/assets/hero-bg.mp4";
-import heroPosterSrc from "@/assets/hero-poster.jpg";
 import { cn } from "@/lib/utils";
 
-type HeroSectionProps = {
-  introReady?: boolean;
-};
+const heroVideoSrc = "/hero-bg.mp4";
+const heroPosterSrc = ASSETS.heroPoster;
 
-const HeroSection = ({ introReady = true }: HeroSectionProps) => {
+const HeroSection = () => {
   const { language, isRTL } = useLanguage();
   const t = landing.hero;
   const isMobile = useIsMobile();
@@ -28,7 +25,8 @@ const HeroSection = ({ introReady = true }: HeroSectionProps) => {
   const headlineRef = useRef<HTMLHeadingElement>(null);
   const quizWrapRef = useRef<HTMLDivElement>(null);
 
-  useLineReveal(headlineRef, { start: "top 90%" });
+  // Headline 0.1s after first paint; no scroll gate
+  useLineReveal(headlineRef, { mountDelay: 100 });
 
   useEffect(() => {
     const video = videoRef.current;
@@ -73,7 +71,7 @@ const HeroSection = ({ introReady = true }: HeroSectionProps) => {
   }, []);
 
   useEffect(() => {
-    if (!introReady || prefersReducedMotion()) return;
+    if (prefersReducedMotion()) return;
     const media = mediaRef.current;
     const word = wordRef.current;
     const quiz = quizWrapRef.current;
@@ -85,7 +83,7 @@ const HeroSection = ({ introReady = true }: HeroSectionProps) => {
       gsap.fromTo(
         quiz,
         { y: 60, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.9, ease: "power3.out", delay: 0.35 }
+        { y: 0, opacity: 1, duration: 0.9, ease: "power3.out", delay: 0.25 }
       );
     }
 
@@ -111,26 +109,13 @@ const HeroSection = ({ introReady = true }: HeroSectionProps) => {
         if (st.trigger === rootRef.current) st.kill();
       });
     };
-  }, [introReady]);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        root.classList.toggle("is-offscreen", !entry.isIntersecting);
-      },
-      { threshold: 0.05 }
-    );
-    io.observe(root);
-    return () => io.disconnect();
   }, []);
 
   return (
     <section
       ref={rootRef}
       data-nav-theme="dark"
-      className="hero-grain-shimmer relative h-[100svh] min-h-[520px] surface-ink"
+      className="relative h-[100svh] min-h-[520px] bg-ink"
     >
       <div
         className="inset-frame absolute left-0 right-0 top-0 h-[calc(100svh-var(--inset-frame)*2)] overflow-hidden"
@@ -158,10 +143,10 @@ const HeroSection = ({ introReady = true }: HeroSectionProps) => {
           <div className="absolute inset-0 z-[2] bg-gradient-to-t from-ink via-ink/30 to-ink/40" />
         </div>
 
-        {/* Wordmark band: bottom 22% only, behind copy */}
+        {/* Hidden under 480px so quiz / chip / helper stay readable on phones */}
         <p
           ref={wordRef}
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] flex items-end justify-center text-center text-paper mix-blend-exclusion select-none opacity-35"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] hidden min-[480px]:flex items-end justify-center text-center text-paper mix-blend-exclusion select-none opacity-35"
           style={{
             height: "22%",
             fontFamily: "var(--font-display)",

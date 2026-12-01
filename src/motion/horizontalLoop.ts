@@ -10,6 +10,9 @@ type LoopConfig = {
   center?: boolean;
   snap?: number | false;
   onChange?: (element: HTMLElement, index: number) => void;
+  onPress?: () => void;
+  onRelease?: () => void;
+  onThrowComplete?: () => void;
 };
 
 export type HorizontalLoopTimeline = gsap.core.Timeline & {
@@ -175,13 +178,17 @@ export function horizontalLoop(
       trigger: elements[0].parentNode as Element,
       type: "x",
       inertia: true,
+      allowNativeTouchScrolling: true,
+      lockAxis: true,
       onPressInit() {
         gsap.killTweensOf(tl);
+        tl.pause();
         startProgress = tl.progress();
         populateWidths();
         totalWidth = getTotalWidth();
         ratio = 1 / totalWidth;
         gsap.set(proxy, { x: startProgress / -ratio });
+        config.onPress?.();
       },
       onDrag() {
         tl.progress(wrap(startProgress + ((this.startX as number) - (this.x as number)) * ratio));
@@ -194,8 +201,14 @@ export function horizontalLoop(
         const snapTime = times[getClosest(times, time, tl.duration())];
         return (snapTime / tl.duration()) / -ratio;
       },
-      onRelease: syncIndex,
-      onThrowComplete: syncIndex,
+      onRelease() {
+        syncIndex();
+        config.onRelease?.();
+      },
+      onThrowComplete() {
+        syncIndex();
+        config.onThrowComplete?.();
+      },
     });
     tl.draggable = draggable;
   }

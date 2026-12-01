@@ -145,17 +145,23 @@ const StatementScene = () => {
         const headerHeight = 72;
         const gap = 16;
         const rows = 3;
+        const cols = 3;
+        const stageW = stage.getBoundingClientRect().width;
+        const availableW = Math.max(0, stageW - 32);
         const availableH = window.innerHeight - headerHeight - 64;
         const cellH = Math.min(
           (availableH - gap * (rows - 1)) / rows,
           tileMax * 1.4
         );
-        const cellW = Math.min(tileMax, cellH / 1.4);
+        const cellFromH = cellH / 1.4;
+        const cellFromW = (availableW - gap * (cols - 1)) / cols;
+        const cellW = Math.min(tileMax, cellFromH, cellFromW);
         setReducedCellW(Math.max(72, Math.floor(cellW)));
-        setLineFontSize(portrait.clientWidth || Math.min(560, window.innerWidth * 0.86));
+        setLineFontSize(portrait.clientWidth || Math.min(560, stageW * 0.86));
       };
       sizeReducedGrid();
       window.addEventListener("resize", sizeReducedGrid);
+      void document.fonts?.ready.then(sizeReducedGrid);
       return () => {
         io.disconnect();
         window.clearTimeout(t);
@@ -174,18 +180,22 @@ const StatementScene = () => {
     const rand = mulberry32(20260301);
 
     const layoutGrid = () => {
-      const stageW = stage.clientWidth;
-      const stageH = stage.clientHeight;
+      // Use getBoundingClientRect so scrollbar width doesn't skew centering
+      const stageW = stage.getBoundingClientRect().width;
+      const stageH = stage.getBoundingClientRect().height;
+      const sidePad = 16;
+      const availableW = Math.max(0, stageW - sidePad * 2);
       const availableH = stageH - headerHeight - 64;
       const cellH = Math.min(
         (availableH - gap * (rowCount - 1)) / rowCount,
         tileMax * 1.4
       );
-      const cellW = Math.min(tileMax, cellH / 1.4);
+      const cellFromH = cellH / 1.4;
+      const cellFromW = (availableW - gap * (colCount - 1)) / colCount;
+      const cellW = Math.min(tileMax, cellFromH, cellFromW);
       const totalW = colCount * cellW + (colCount - 1) * gap;
       const totalH = rowCount * cellH + (rowCount - 1) * gap;
       const originX = (stageW - totalW) / 2;
-      // Keep ≥32px clear under the sticky header inside the stage
       const minTop = headerHeight + 32;
       const originY = Math.max(minTop, (stageH - totalH) / 2);
 
@@ -262,6 +272,7 @@ const StatementScene = () => {
         scrub: 1,
         anticipatePin: 1,
         invalidateOnRefresh: true,
+        refreshPriority: 1,
       },
     });
 
@@ -337,11 +348,14 @@ const StatementScene = () => {
     tl.to({}, { duration: 0.04 });
 
     const onResize = () => {
-      layoutGrid();
+      const slotsNow = layoutGrid();
+      tiles.forEach((el, i) => {
+        gsap.set(el, { x: slotsNow[i].x, y: slotsNow[i].y });
+      });
       updateFont();
-      ScrollTrigger.refresh();
     };
     window.addEventListener("resize", onResize);
+    void document.fonts?.ready.then(onResize);
 
     return () => {
       window.removeEventListener("resize", onResize);
@@ -551,6 +565,7 @@ const StatementScene = () => {
                 ref={lineARef}
                 className="text-paper"
                 style={{ gridArea: "1 / 1", opacity: 0 }}
+                aria-hidden
               >
                 {copy.lineA[language]}
               </p>
@@ -558,6 +573,7 @@ const StatementScene = () => {
                 ref={lineBRef}
                 className="text-paper"
                 style={{ gridArea: "1 / 1", opacity: 0 }}
+                aria-hidden
               >
                 {copy.lineB[language]}
               </p>
