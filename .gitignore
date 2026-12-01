@@ -31,3 +31,4 @@ gumroad/publish*.json
 *.sln
 *.sw?
 .vercel
+qa-shots/
