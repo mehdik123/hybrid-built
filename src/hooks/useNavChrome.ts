@@ -87,7 +87,6 @@ export const useNavChrome = (headerRef: RefObject<HTMLElement | null>) => {
           trigger: section,
           start: "top 64",
           end: "bottom 64",
-          // onToggle covers pinned stages whose pin-spacer would otherwise hide theme
           onToggle: (self) => {
             if (self.isActive) apply();
           },
@@ -99,20 +98,15 @@ export const useNavChrome = (headerRef: RefObject<HTMLElement | null>) => {
         });
         triggers.push(st);
       });
-
-      ScrollTrigger.refresh();
+      // Do NOT call ScrollTrigger.refresh() here — owned by refreshScroll.
     };
 
     bind();
-    // Lazy sections mount after Suspense — refresh a few times.
-    const t1 = window.setTimeout(bind, 400);
-    const t2 = window.setTimeout(bind, 1200);
-    const t3 = window.setTimeout(bind, 2400);
+    // Rebind after gated refreshes (fonts / below-fold mount / resize)
+    ScrollTrigger.addEventListener("refresh", bind);
 
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
+      ScrollTrigger.removeEventListener("refresh", bind);
       triggers.forEach((t) => t.kill());
     };
   }, []);

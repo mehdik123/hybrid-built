@@ -1,44 +1,74 @@
 import { ScrollTrigger, registerGsap } from "@/lib/gsap";
 
-/** Call after fonts / hero media settle so pins and reveals measure correctly. */
-export const refreshScrollTriggers = () => {
-  registerGsap();
-  ScrollTrigger.refresh();
+type LenisLike = {
+  isScrolling?: boolean | string;
+  resize?: () => void;
 };
 
+let lenisRef: LenisLike | null = null;
 let resizeTimer: number | null = null;
+let waitTimer: number | null = null;
+let refreshBound = false;
 
-/** One refresh after fonts + hero video; resize gets a single 150ms debounce. */
-export const refreshScrollAfterLoad = () => {
-  let done = false;
-  const runOnce = () => {
-    if (done) return;
-    done = true;
-    refreshScrollTriggers();
+export const setRefreshLenis = (lenis: LenisLike | null) => {
+  lenisRef = lenis;
+};
+
+/** Wait until Lenis isn't scrolling for 150ms, then refresh + resize. */
+export const refreshScrollTriggers = () => {
+  registerGsap();
+  const run = () => {
+    ScrollTrigger.refresh();
+    lenisRef?.resize?.();
   };
 
-  const waitFonts = document.fonts?.ready ?? Promise.resolve();
-  const heroVideo = document.querySelector<HTMLVideoElement>("video[data-hero-video], .hero-video, #hero video");
-  const waitVideo = heroVideo
-    ? new Promise<void>((resolve) => {
-        if (heroVideo.readyState >= 2) {
-          resolve();
-          return;
-        }
-        const onReady = () => {
-          heroVideo.removeEventListener("loadeddata", onReady);
-          resolve();
-        };
-        heroVideo.addEventListener("loadeddata", onReady, { once: true });
-        window.setTimeout(resolve, 2000);
-      })
-    : Promise.resolve();
+  if (waitTimer) window.clearTimeout(waitTimer);
 
-  void Promise.all([waitFonts, waitVideo]).then(runOnce);
+  const tryRun = () => {
+    const scrolling = Boolean(lenisRef?.isScrolling);
+    if (scrolling) {
+      waitTimer = window.setTimeout(tryRun, 150);
+      return;
+    }
+    waitTimer = window.setTimeout(() => {
+      if (lenisRef?.isScrolling) {
+        tryRun();
+        return;
+      }
+      run();
+    }, 150);
+  };
+
+  tryRun();
+};
+
+const bindRefreshListener = () => {
+  if (refreshBound) return;
+  refreshBound = true;
+  ScrollTrigger.addEventListener("refresh", () => {
+    lenisRef?.resize?.();
+  });
+};
+
+/**
+ * Refresh only at: fonts ready, sections mounted signal, debounced resize.
+ */
+export const refreshScrollAfterLoad = () => {
+  bindRefreshListener();
+
+  void (document.fonts?.ready ?? Promise.resolve()).then(() => {
+    refreshScrollTriggers();
+  });
 
   const onResize = () => {
     if (resizeTimer) window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => refreshScrollTriggers(), 150);
   };
   window.addEventListener("resize", onResize);
+};
+
+/** Call once when below-fold sections have mounted. */
+export const refreshAfterSectionsMount = () => {
+  bindRefreshListener();
+  refreshScrollTriggers();
 };

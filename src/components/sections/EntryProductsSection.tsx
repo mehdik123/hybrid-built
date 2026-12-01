@@ -57,7 +57,8 @@ const EntryProductsSection = () => {
           <article className="flex flex-col h-full">
             <div
               ref={hybridMediaRef}
-              className="mx-auto w-full overflow-hidden rounded-[16px] bg-ink aspect-[3/4] max-h-[360px] md:max-h-[440px]"
+              className="mx-auto w-full overflow-hidden rounded-[16px] bg-ink max-h-[460px]"
+              style={{ aspectRatio: "724 / 1024", maxWidth: "min(100%, calc(460px * 724 / 1024))" }}
             >
               <Link
                 to="/hybrid-build"
@@ -67,9 +68,9 @@ const EntryProductsSection = () => {
                   data-clip-inner
                   src={blueprint.cover}
                   alt=""
-                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-                  width={800}
-                  height={1067}
+                  className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.02]"
+                  width={724}
+                  height={1024}
                   loading="lazy"
                   decoding="async"
                 />
@@ -116,7 +117,8 @@ const EntryProductsSection = () => {
           <article className="flex flex-col h-full">
             <div
               ref={splitMediaRef}
-              className="mx-auto w-full overflow-hidden rounded-[16px] bg-ink aspect-[3/4] max-h-[360px] md:max-h-[440px]"
+              className="mx-auto w-full overflow-hidden rounded-[16px] bg-ink max-h-[460px]"
+              style={{ aspectRatio: "864 / 1152", maxWidth: "min(100%, calc(460px * 864 / 1152))" }}
             >
               <a
                 href={SPLIT_FINDER_URL}
@@ -128,9 +130,9 @@ const EntryProductsSection = () => {
                   data-clip-inner
                   src={split.cover}
                   alt=""
-                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-                  width={800}
-                  height={1067}
+                  className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.02]"
+                  width={864}
+                  height={1152}
                   loading="lazy"
                   decoding="async"
                 />

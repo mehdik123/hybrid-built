@@ -17,6 +17,7 @@ import {
   type SmoothScrollHandle,
   type SmoothScrollToOptions,
 } from "@/lib/smooth-scroll";
+import { setRefreshLenis } from "@/lib/refreshScroll";
 
 type SmoothScrollContextValue = {
   /** Whether Lenis is active (false on touch / reduced motion toggle). */
@@ -53,6 +54,7 @@ export const SmoothScrollProvider = ({ children }: { children: ReactNode }) => {
       handleRef.current = handle;
       setLenis(handle.lenis);
       setEnabled(handle.enabled);
+      setRefreshLenis(handle.lenis);
     };
 
     boot();
@@ -69,6 +71,7 @@ export const SmoothScrollProvider = ({ children }: { children: ReactNode }) => {
       window.removeEventListener(MOTION_CHANGE_EVENT, onMotion);
       handleRef.current?.destroy();
       handleRef.current = null;
+      setRefreshLenis(null);
       setLenis(null);
       setEnabled(false);
     };

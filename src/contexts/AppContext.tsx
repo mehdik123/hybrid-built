@@ -47,10 +47,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         if (!document.documentElement.dataset.surface) {
             document.documentElement.dataset.surface = 'dark';
         }
-        // Recalculate pins / marquees after dir flip
+        // Recalculate pins / marquees after dir flip (gated idle refresh)
         window.setTimeout(() => {
-            void import('@/lib/gsap').then(({ ScrollTrigger }) => ScrollTrigger.refresh());
-        }, 50);
+            void import('@/lib/refreshScroll').then((m) => m.refreshScrollTriggers());
+        }, 80);
     }, [language, isRTL]);
 
     // Close menu on scroll

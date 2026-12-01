@@ -1,148 +1,63 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import Header from "@/components/Header";
 import HeroSection from "@/components/sections/HeroSection";
-import Preloader from "@/components/Preloader";
 import LanguageSelectorModal from "@/components/LanguageSelectorModal";
 import StickyApplyButton from "@/components/StickyApplyButton";
 import { QuizProvider } from "@/contexts/QuizContext";
 import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
-import { refreshScrollAfterLoad, refreshScrollTriggers } from "@/lib/refreshScroll";
+import { refreshScrollAfterLoad } from "@/lib/refreshScroll";
+import { bindRevealSafetyNet } from "@/motion/revealRegistry";
 
-const loadResults = () => import("@/components/sections/ResultsSlider");
-const loadVideo = () => import("@/components/sections/ClientStoryVideo");
-const loadStatement = () => import("@/components/sections/StatementScene");
-const loadCoaching = () => import("@/components/sections/CoachingRows");
-const loadApp = () => import("@/components/sections/AppPhonesSection");
-const loadProducts = () => import("@/components/sections/EntryProductsSection");
-const loadStats = () => import("@/components/sections/StatsCards");
-const loadMarquee = () => import("@/components/sections/MarqueeBand");
-const loadStory = () => import("@/components/sections/MyStorySection");
-const loadFaq = () => import("@/components/sections/FAQSection");
-const loadCta = () => import("@/components/sections/FinalCTASection");
-const loadFooter = () => import("@/components/sections/Footer");
+const CoachingBelowFold = lazy(() => import("@/pages/CoachingBelowFold"));
 
-const ResultsSlider = lazy(loadResults);
-const ClientStoryVideo = lazy(loadVideo);
-const StatementScene = lazy(loadStatement);
-const CoachingRows = lazy(loadCoaching);
-const AppPhonesSection = lazy(loadApp);
-const EntryProductsSection = lazy(loadProducts);
-const StatsCards = lazy(loadStats);
-const MarqueeBand = lazy(loadMarquee);
-const MyStorySection = lazy(loadStory);
-const FAQSection = lazy(loadFaq);
-const FinalCTASection = lazy(loadCta);
-const Footer = lazy(loadFooter);
-
-const SectionShell = ({ minHeight }: { minHeight: number }) => (
-  <div
-    className="w-full bg-ink"
-    style={{ minHeight }}
-    aria-hidden
-  />
-);
+/** Approximate height of everything below the hero so the chunk swap doesn't jump. */
+const BELOW_FOLD_MIN = 6200;
 
 /** 1-on-1 online coaching sales funnel — Grind motion system */
 const Coaching = () => {
-  const { scrollTo } = useSmoothScroll();
-  const [introReady, setIntroReady] = useState(false);
-
-  const onPreloaderDone = useCallback(() => {
-    setIntroReady(true);
-    refreshScrollTriggers();
-  }, []);
+  const { scrollTo, lenis } = useSmoothScroll();
 
   useEffect(() => {
     refreshScrollAfterLoad();
   }, []);
 
-  // Prefetch every section chunk right after the hero has painted
   useEffect(() => {
-    if (!introReady) return;
-    const prefetch = () => {
-      void Promise.all([
-        loadResults(),
-        loadVideo(),
-        loadStatement(),
-        loadCoaching(),
-        loadApp(),
-        loadProducts(),
-        loadStats(),
-        loadMarquee(),
-        loadStory(),
-        loadFaq(),
-        loadCta(),
-        loadFooter(),
-      ]).then(() => refreshScrollTriggers());
-    };
-    let idleId: number | null = null;
-    if ("requestIdleCallback" in window) {
-      idleId = window.requestIdleCallback(prefetch, { timeout: 2000 });
-    }
-    const t = window.setTimeout(prefetch, 900);
-    return () => {
-      if (idleId != null && "cancelIdleCallback" in window) {
-        window.cancelIdleCallback(idleId);
-      }
-      window.clearTimeout(t);
-    };
-  }, [introReady]);
+    return bindRevealSafetyNet(() => Boolean(lenis?.isScrolling));
+  }, [lenis]);
 
   useEffect(() => {
     const hash = window.location.hash;
-    if (!hash) {
-      scrollTo(0, { immediate: true });
-      return;
-    }
-    if (!introReady) return;
+    if (!hash) return;
     const timer = window.setTimeout(() => {
       scrollTo(hash, { duration: 1.4 });
-    }, 200);
+    }, 300);
     return () => window.clearTimeout(timer);
-  }, [scrollTo, introReady]);
+  }, [scrollTo]);
+
+  // Start loading the below-fold chunk immediately after first paint
+  useEffect(() => {
+    const start = () => {
+      void import("@/pages/CoachingBelowFold");
+    };
+    if ("requestAnimationFrame" in window) {
+      requestAnimationFrame(() => requestAnimationFrame(start));
+    } else {
+      window.setTimeout(start, 0);
+    }
+  }, []);
 
   return (
     <QuizProvider>
       <main className="min-h-screen bg-ink relative">
-        <Preloader onComplete={onPreloaderDone} />
         <LanguageSelectorModal />
         <Header variant="coaching" />
-        <HeroSection introReady={introReady} />
-        <Suspense fallback={<SectionShell minHeight={720} />}>
-          <ResultsSlider />
-        </Suspense>
-        <Suspense fallback={<SectionShell minHeight={640} />}>
-          <ClientStoryVideo />
-        </Suspense>
-        <Suspense fallback={<SectionShell minHeight={900} />}>
-          <StatementScene />
-        </Suspense>
-        <Suspense fallback={<SectionShell minHeight={700} />}>
-          <CoachingRows />
-        </Suspense>
-        <Suspense fallback={<SectionShell minHeight={820} />}>
-          <AppPhonesSection />
-        </Suspense>
-        <Suspense fallback={<SectionShell minHeight={900} />}>
-          <EntryProductsSection />
-        </Suspense>
-        <Suspense fallback={<SectionShell minHeight={280} />}>
-          <StatsCards />
-        </Suspense>
-        <Suspense fallback={<SectionShell minHeight={120} />}>
-          <MarqueeBand />
-        </Suspense>
-        <Suspense fallback={<SectionShell minHeight={700} />}>
-          <MyStorySection />
-        </Suspense>
-        <Suspense fallback={<SectionShell minHeight={480} />}>
-          <FAQSection />
-        </Suspense>
-        <Suspense fallback={<SectionShell minHeight={520} />}>
-          <FinalCTASection />
-        </Suspense>
-        <Suspense fallback={<SectionShell minHeight={360} />}>
-          <Footer />
+        <HeroSection />
+        <Suspense
+          fallback={
+            <div className="w-full bg-ink" style={{ minHeight: BELOW_FOLD_MIN }} aria-hidden />
+          }
+        >
+          <CoachingBelowFold />
         </Suspense>
         <StickyApplyButton />
       </main>
