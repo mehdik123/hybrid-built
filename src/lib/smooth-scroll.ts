@@ -3,8 +3,6 @@ import {
   gsap,
   ScrollTrigger,
   prefersReducedMotion,
-  isTouchDevice,
-  isMobileViewport,
 } from "@/lib/gsap";
 
 export type SmoothScrollToOptions = {
@@ -23,12 +21,16 @@ export type SmoothScrollHandle = {
   destroy: () => void;
 };
 
+const isFinePointer = () =>
+  typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
+
 /**
- * Lenis driven by GSAP ticker, synced to ScrollTrigger.
- * Disabled under reduced motion, touch, and viewports under 768px.
+ * Lenis driven only by GSAP ticker (no second rAF), synced to ScrollTrigger.
+ * Desktop fine-pointer only. Disabled when the footer motion toggle is "reduced".
+ * Ignores OS prefers-reduced-motion (Grind behaviour).
  */
 export const createSmoothScroll = (): SmoothScrollHandle => {
-  const disabled = prefersReducedMotion() || isTouchDevice() || isMobileViewport();
+  const disabled = prefersReducedMotion() || !isFinePointer();
 
   if (disabled || typeof window === "undefined") {
     return {
@@ -47,10 +49,14 @@ export const createSmoothScroll = (): SmoothScrollHandle => {
     };
   }
 
+  ScrollTrigger.config({ ignoreMobileResize: true });
+
   const lenis = new Lenis({
     lerp: 0.1,
     smoothWheel: true,
+    wheelMultiplier: 1,
     syncTouch: false,
+    autoRaf: false,
   });
 
   lenis.on("scroll", ScrollTrigger.update);

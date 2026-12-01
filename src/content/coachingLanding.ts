@@ -43,11 +43,6 @@ const rawLanding = {
       ar: "",
       fr: "Je lis chaque candidature moi-même.",
     } as Localized,
-    productsLink: {
-      en: "Not ready for coaching? See the Hybrid Build",
-      ar: "مازال ما واجدش للـ coaching؟ شوف Hybrid Build",
-      fr: "Pas prêt pour le coaching? Voir le Hybrid Build",
-    } as Localized,
   },
 
   audience: {

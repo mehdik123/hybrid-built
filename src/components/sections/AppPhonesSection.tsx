@@ -5,6 +5,7 @@ import { ASSETS } from "@/lib/constants";
 import { useLineReveal } from "@/motion/useLineReveal";
 import { useFadeUp } from "@/motion/useFadeUp";
 import { useClipReveal } from "@/motion/useClipReveal";
+import { useMotionMode } from "@/hooks/useMotionMode";
 import { gsap, prefersReducedMotion, registerGsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 
@@ -47,21 +48,13 @@ const AppPhonesSection = () => {
   const stackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [reduced, setReduced] = useState(false);
+  const { reduced } = useMotionMode();
   const activeRef = useRef(0);
   const animatingRef = useRef(false);
 
   useLineReveal(titleRef);
   useFadeUp(leadRef);
   useClipReveal(cardRef);
-
-  useEffect(() => {
-    setReduced(prefersReducedMotion());
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = () => setReduced(mq.matches);
-    mq.addEventListener?.("change", onChange);
-    return () => mq.removeEventListener?.("change", onChange);
-  }, []);
 
   const goTo = (index: number, animate: boolean) => {
     const stack = stackRef.current;
@@ -285,10 +278,13 @@ const AppPhonesSection = () => {
                         style={{ opacity: i === 0 ? 1 : 0 }}
                       >
                         <img
-                          src={`${screen.src}?v=7`}
+                          src={screen.src.replace(/\.jpe?g$/i, "-640.webp")}
                           alt={screen.label[lang]}
                           className="h-full w-full object-cover object-top"
                           draggable={false}
+                          onError={(e) => {
+                            e.currentTarget.src = `${screen.src}?v=7`;
+                          }}
                         />
                       </div>
                     ))}

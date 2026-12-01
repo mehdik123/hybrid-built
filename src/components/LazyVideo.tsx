@@ -44,6 +44,11 @@ const LazyVideo = forwardRef<HTMLVideoElement, LazyVideoProps>(function LazyVide
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
+          // Begin network fetch one viewport away (preload was none)
+          if (!eager && video.preload === "none") {
+            video.preload = "metadata";
+            video.load();
+          }
           if (autoPlay !== false) {
             void video.play().catch(() => undefined);
           }
@@ -51,7 +56,7 @@ const LazyVideo = forwardRef<HTMLVideoElement, LazyVideoProps>(function LazyVide
           video.pause();
         }
       },
-      { threshold: 0.15, rootMargin: "80px" }
+      { threshold: 0.15, rootMargin: "100% 0px" }
     );
 
     io.observe(video);

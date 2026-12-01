@@ -10,6 +10,7 @@ import {
 } from "react";
 import type Lenis from "lenis";
 import { registerGsap } from "@/lib/gsap";
+import { MOTION_CHANGE_EVENT } from "@/lib/motionMode";
 import {
   createSmoothScroll,
   defaultScrollEasing,
@@ -18,7 +19,7 @@ import {
 } from "@/lib/smooth-scroll";
 
 type SmoothScrollContextValue = {
-  /** Whether Lenis is active (false on touch / reduced motion). */
+  /** Whether Lenis is active (false on touch / reduced motion toggle). */
   enabled: boolean;
   lenis: Lenis | null;
   scrollTo: (target: string | number | HTMLElement, opts?: SmoothScrollToOptions) => void;
@@ -56,13 +57,16 @@ export const SmoothScrollProvider = ({ children }: { children: ReactNode }) => {
 
     boot();
 
-    // Recreate when crossing the 768px gate (Lenis desktop-only).
-    const mq = window.matchMedia("(max-width: 767px)");
-    const onBreak = () => boot();
-    mq.addEventListener("change", onBreak);
+    // Recreate when pointer capability changes or motion toggle flips.
+    const pointerMq = window.matchMedia("(pointer: fine)");
+    const onPointer = () => boot();
+    const onMotion = () => boot();
+    pointerMq.addEventListener("change", onPointer);
+    window.addEventListener(MOTION_CHANGE_EVENT, onMotion);
 
     return () => {
-      mq.removeEventListener("change", onBreak);
+      pointerMq.removeEventListener("change", onPointer);
+      window.removeEventListener(MOTION_CHANGE_EVENT, onMotion);
       handleRef.current?.destroy();
       handleRef.current = null;
       setLenis(null);

@@ -8,26 +8,38 @@ import { QuizProvider } from "@/contexts/QuizContext";
 import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
 import { refreshScrollAfterLoad, refreshScrollTriggers } from "@/lib/refreshScroll";
 
-const ResultsSlider = lazy(() => import("@/components/sections/ResultsSlider"));
-const ClientStoryVideo = lazy(() => import("@/components/sections/ClientStoryVideo"));
-const StatementScene = lazy(() => import("@/components/sections/StatementScene"));
-const CoachingRows = lazy(() => import("@/components/sections/CoachingRows"));
-const AppPhonesSection = lazy(() => import("@/components/sections/AppPhonesSection"));
-const EntryProductsSection = lazy(() => import("@/components/sections/EntryProductsSection"));
-const StatsCards = lazy(() => import("@/components/sections/StatsCards"));
-const MarqueeBand = lazy(() => import("@/components/sections/MarqueeBand"));
-const MyStorySection = lazy(() => import("@/components/sections/MyStorySection"));
-const FAQSection = lazy(() => import("@/components/sections/FAQSection"));
-const FinalCTASection = lazy(() => import("@/components/sections/FinalCTASection"));
-const Footer = lazy(() => import("@/components/sections/Footer"));
+const loadResults = () => import("@/components/sections/ResultsSlider");
+const loadVideo = () => import("@/components/sections/ClientStoryVideo");
+const loadStatement = () => import("@/components/sections/StatementScene");
+const loadCoaching = () => import("@/components/sections/CoachingRows");
+const loadApp = () => import("@/components/sections/AppPhonesSection");
+const loadProducts = () => import("@/components/sections/EntryProductsSection");
+const loadStats = () => import("@/components/sections/StatsCards");
+const loadMarquee = () => import("@/components/sections/MarqueeBand");
+const loadStory = () => import("@/components/sections/MyStorySection");
+const loadFaq = () => import("@/components/sections/FAQSection");
+const loadCta = () => import("@/components/sections/FinalCTASection");
+const loadFooter = () => import("@/components/sections/Footer");
 
-const SectionLoader = () => (
-  <div className="min-h-[120px] w-full flex items-center justify-center bg-ink" aria-hidden>
-    <div
-      className="w-5 h-5 border border-white/20 border-t-crimson animate-spin"
-      style={{ animationDuration: "0.8s" }}
-    />
-  </div>
+const ResultsSlider = lazy(loadResults);
+const ClientStoryVideo = lazy(loadVideo);
+const StatementScene = lazy(loadStatement);
+const CoachingRows = lazy(loadCoaching);
+const AppPhonesSection = lazy(loadApp);
+const EntryProductsSection = lazy(loadProducts);
+const StatsCards = lazy(loadStats);
+const MarqueeBand = lazy(loadMarquee);
+const MyStorySection = lazy(loadStory);
+const FAQSection = lazy(loadFaq);
+const FinalCTASection = lazy(loadCta);
+const Footer = lazy(loadFooter);
+
+const SectionShell = ({ minHeight }: { minHeight: number }) => (
+  <div
+    className="w-full bg-ink"
+    style={{ minHeight }}
+    aria-hidden
+  />
 );
 
 /** 1-on-1 online coaching sales funnel — Grind motion system */
@@ -43,6 +55,38 @@ const Coaching = () => {
   useEffect(() => {
     refreshScrollAfterLoad();
   }, []);
+
+  // Prefetch every section chunk right after the hero has painted
+  useEffect(() => {
+    if (!introReady) return;
+    const prefetch = () => {
+      void Promise.all([
+        loadResults(),
+        loadVideo(),
+        loadStatement(),
+        loadCoaching(),
+        loadApp(),
+        loadProducts(),
+        loadStats(),
+        loadMarquee(),
+        loadStory(),
+        loadFaq(),
+        loadCta(),
+        loadFooter(),
+      ]).then(() => refreshScrollTriggers());
+    };
+    let idleId: number | null = null;
+    if ("requestIdleCallback" in window) {
+      idleId = window.requestIdleCallback(prefetch, { timeout: 2000 });
+    }
+    const t = window.setTimeout(prefetch, 900);
+    return () => {
+      if (idleId != null && "cancelIdleCallback" in window) {
+        window.cancelIdleCallback(idleId);
+      }
+      window.clearTimeout(t);
+    };
+  }, [introReady]);
 
   useEffect(() => {
     const hash = window.location.hash;
@@ -64,18 +108,40 @@ const Coaching = () => {
         <LanguageSelectorModal />
         <Header variant="coaching" />
         <HeroSection introReady={introReady} />
-        <Suspense fallback={<SectionLoader />}>
+        <Suspense fallback={<SectionShell minHeight={720} />}>
           <ResultsSlider />
+        </Suspense>
+        <Suspense fallback={<SectionShell minHeight={640} />}>
           <ClientStoryVideo />
+        </Suspense>
+        <Suspense fallback={<SectionShell minHeight={900} />}>
           <StatementScene />
+        </Suspense>
+        <Suspense fallback={<SectionShell minHeight={700} />}>
           <CoachingRows />
+        </Suspense>
+        <Suspense fallback={<SectionShell minHeight={820} />}>
           <AppPhonesSection />
+        </Suspense>
+        <Suspense fallback={<SectionShell minHeight={900} />}>
           <EntryProductsSection />
+        </Suspense>
+        <Suspense fallback={<SectionShell minHeight={280} />}>
           <StatsCards />
+        </Suspense>
+        <Suspense fallback={<SectionShell minHeight={120} />}>
           <MarqueeBand />
+        </Suspense>
+        <Suspense fallback={<SectionShell minHeight={700} />}>
           <MyStorySection />
+        </Suspense>
+        <Suspense fallback={<SectionShell minHeight={480} />}>
           <FAQSection />
+        </Suspense>
+        <Suspense fallback={<SectionShell minHeight={520} />}>
           <FinalCTASection />
+        </Suspense>
+        <Suspense fallback={<SectionShell minHeight={360} />}>
           <Footer />
         </Suspense>
         <StickyApplyButton />

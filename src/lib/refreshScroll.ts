@@ -6,16 +6,39 @@ export const refreshScrollTriggers = () => {
   ScrollTrigger.refresh();
 };
 
+let resizeTimer: number | null = null;
+
+/** One refresh after fonts + hero video; resize gets a single 150ms debounce. */
 export const refreshScrollAfterLoad = () => {
-  const run = () => refreshScrollTriggers();
+  let done = false;
+  const runOnce = () => {
+    if (done) return;
+    done = true;
+    refreshScrollTriggers();
+  };
 
-  if (document.fonts?.ready) {
-    void document.fonts.ready.then(run);
-  } else {
-    window.addEventListener("load", run, { once: true });
-  }
+  const waitFonts = document.fonts?.ready ?? Promise.resolve();
+  const heroVideo = document.querySelector<HTMLVideoElement>("video[data-hero-video], .hero-video, #hero video");
+  const waitVideo = heroVideo
+    ? new Promise<void>((resolve) => {
+        if (heroVideo.readyState >= 2) {
+          resolve();
+          return;
+        }
+        const onReady = () => {
+          heroVideo.removeEventListener("loadeddata", onReady);
+          resolve();
+        };
+        heroVideo.addEventListener("loadeddata", onReady, { once: true });
+        window.setTimeout(resolve, 2000);
+      })
+    : Promise.resolve();
 
-  // Extra pass after late images / lazy sections
-  window.setTimeout(run, 600);
-  window.setTimeout(run, 1800);
+  void Promise.all([waitFonts, waitVideo]).then(runOnce);
+
+  const onResize = () => {
+    if (resizeTimer) window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => refreshScrollTriggers(), 150);
+  };
+  window.addEventListener("resize", onResize);
 };

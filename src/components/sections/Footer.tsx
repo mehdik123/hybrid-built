@@ -5,13 +5,21 @@ import { translations } from "@/lib/translations";
 import { BRAND_NAME, IG_DM_URL, IG_PROFILE_URL } from "@/lib/constants";
 import PillButton from "@/components/PillButton";
 import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
+import { useMotionMode } from "@/hooks/useMotionMode";
 import { gsap, prefersReducedMotion, registerGsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
+
+const motionLabel = {
+  en: { on: "Reduce motion", off: "Full motion" },
+  fr: { on: "Réduire les animations", off: "Animations complètes" },
+  ar: { on: "قلل الحركة", off: "الحركة كاملة" },
+} as const;
 
 const Footer = () => {
   const { language, isRTL } = useLanguage();
   const t = translations.footer;
   const { scrollTo } = useSmoothScroll();
+  const { reduced, toggleMotionMode } = useMotionMode();
   const streakRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -32,7 +40,9 @@ const Footer = () => {
       tween.scrollTrigger?.kill();
       tween.kill();
     };
-  }, []);
+  }, [reduced]);
+
+  const label = reduced ? motionLabel[language].off : motionLabel[language].on;
 
   return (
     <footer
@@ -98,7 +108,7 @@ const Footer = () => {
                 : "عندك سؤال؟ صيفط ليا DM."}
           </p>
 
-          <div className={cn("flex justify-center gap-3 mb-10", isRTL && "flex-row-reverse")}>
+          <div className={cn("flex justify-center gap-3 mb-8", isRTL && "flex-row-reverse")}>
             <a
               href={IG_PROFILE_URL}
               target="_blank"
@@ -109,6 +119,15 @@ const Footer = () => {
               <Instagram className="h-4 w-4" />
             </a>
           </div>
+
+          <button
+            type="button"
+            onClick={() => toggleMotionMode()}
+            className="mb-8 font-label text-[11px] uppercase tracking-[0.12em] text-paper/55 underline-offset-4 hover:text-paper hover:underline"
+            aria-pressed={reduced}
+          >
+            {label}
+          </button>
 
           <p className="font-label text-[11px] uppercase tracking-[0.14em] text-paper/40">
             © 2026 {BRAND_NAME}

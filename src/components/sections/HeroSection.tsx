@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { ArrowRight } from "lucide-react";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
 import { quizCopy } from "@/content/quiz";
@@ -8,7 +7,6 @@ import LazyVideo from "@/components/LazyVideo";
 import SmartImage from "@/components/SmartImage";
 import { useLineReveal } from "@/motion/useLineReveal";
 import { useIsMobile } from "@/hooks/useMediaQuery";
-import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
 import { gsap, ScrollTrigger, prefersReducedMotion, isMobileViewport } from "@/lib/gsap";
 import { ASSETS } from "@/lib/constants";
 import heroVideoSrc from "@/assets/hero-bg.mp4";
@@ -23,7 +21,6 @@ const HeroSection = ({ introReady = true }: HeroSectionProps) => {
   const { language, isRTL } = useLanguage();
   const t = landing.hero;
   const isMobile = useIsMobile();
-  const { scrollTo } = useSmoothScroll();
   const rootRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
@@ -116,13 +113,24 @@ const HeroSection = ({ introReady = true }: HeroSectionProps) => {
     };
   }, [introReady]);
 
-  const productsLink = t.productsLink[language];
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        root.classList.toggle("is-offscreen", !entry.isIntersecting);
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(root);
+    return () => io.disconnect();
+  }, []);
 
   return (
     <section
       ref={rootRef}
       data-nav-theme="dark"
-      className="relative h-[100svh] min-h-[520px]"
+      className="hero-grain-shimmer relative h-[100svh] min-h-[520px] surface-ink"
     >
       <div
         className="inset-frame absolute left-0 right-0 top-0 h-[calc(100svh-var(--inset-frame)*2)] overflow-hidden"
@@ -198,23 +206,6 @@ const HeroSection = ({ introReady = true }: HeroSectionProps) => {
             >
               {t.headline[language]}
             </h1>
-            {/* Supporting lines sit above the wordmark band */}
-            <button
-              type="button"
-              onClick={() => scrollTo("#products", { duration: 1.4 })}
-              className={cn(
-                "group inline-flex items-center gap-2 font-label text-[14px] font-medium tracking-[0.08em] uppercase text-paper/90 hover:text-paper mt-2 md:mt-3",
-                isRTL && "flex-row-reverse"
-              )}
-            >
-              <span>{productsLink}</span>
-              <ArrowRight
-                className={cn(
-                  "h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1",
-                  isRTL && "rotate-180 group-hover:-translate-x-1 group-hover:translate-x-0"
-                )}
-              />
-            </button>
             {!isMobile && (
               <p className="font-label text-[14px] font-medium text-paper/90 max-w-md mt-2 tracking-[0.02em]">
                 {quizCopy.underCard[language]}

@@ -1,19 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMotionMode } from "@/hooks/useMotionMode";
 
-/** Respects OS reduced-motion + manual override */
-export const useReducedMotion = () => {
-  const [reduced, setReduced] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      : false
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const handler = () => setReduced(mq.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-
-  return reduced;
-};
+/** @deprecated Prefer useMotionMode().reduced — reads footer toggle, not OS. */
+export const useReducedMotion = () => useMotionMode().reduced;

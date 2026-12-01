@@ -5,6 +5,7 @@ import { SplitText } from "gsap/SplitText";
 import { Draggable } from "gsap/Draggable";
 import { InertiaPlugin } from "gsap/InertiaPlugin";
 import { Flip } from "gsap/Flip";
+import { isMotionReduced } from "@/lib/motionMode";
 
 let registered = false;
 
@@ -20,9 +21,11 @@ export const getGsap = () => {
   return { gsap, ScrollTrigger, SplitText, Draggable, InertiaPlugin, Flip, useGSAP };
 };
 
-export const prefersReducedMotion = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/**
+ * Manual "Reduce motion" footer toggle only (dataset.motion / localStorage).
+ * Does NOT read the OS prefers-reduced-motion media query — matches thegrind.nl.
+ */
+export const prefersReducedMotion = () => isMotionReduced();
 
 /** True when viewport is under 768px: no pin / scrub scale scenes. */
 export const isMobileViewport = () =>

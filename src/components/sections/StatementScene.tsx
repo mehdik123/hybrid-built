@@ -3,6 +3,7 @@ import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
 import { useLineReveal } from "@/motion/useLineReveal";
 import { useFadeUp } from "@/motion/useFadeUp";
+import { useMotionMode } from "@/hooks/useMotionMode";
 import {
   gsap,
   ScrollTrigger,
@@ -11,7 +12,7 @@ import {
   registerGsap,
 } from "@/lib/gsap";
 import SmartImage from "@/components/SmartImage";
-import { ASSETS } from "@/lib/constants";
+import { isolateLatin } from "@/lib/bidi";
 import { cn } from "@/lib/utils";
 
 /** All 16 client after photos (incl. pair 11 — confirmed client). */
@@ -28,7 +29,7 @@ const copy = {
   },
   lineA: {
     en: "A PDF AND GOODBYE?",
-    ar: "PDF وسلامة؟",
+    ar: isolateLatin("PDF وبسلامة؟"),
     fr: "UN PDF ET SALUT?",
   },
   lineB: {
@@ -56,9 +57,7 @@ const StatementScene = () => {
   const [mobile, setMobile] = useState(() =>
     typeof window !== "undefined" ? isMobileViewport() : false
   );
-  const [reduced, setReduced] = useState(() =>
-    typeof window !== "undefined" ? prefersReducedMotion() : false
-  );
+  const { reduced } = useMotionMode();
   const [reducedCellW, setReducedCellW] = useState(() =>
     typeof window !== "undefined" && isMobileViewport() ? 100 : 160
   );
@@ -76,18 +75,10 @@ const StatementScene = () => {
   useFadeUp(leadRef);
 
   useEffect(() => {
-    const sync = () => {
-      setMobile(isMobileViewport());
-      setReduced(prefersReducedMotion());
-    };
+    const sync = () => setMobile(isMobileViewport());
     sync();
     window.addEventListener("resize", sync);
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    mq.addEventListener?.("change", sync);
-    return () => {
-      window.removeEventListener("resize", sync);
-      mq.removeEventListener?.("change", sync);
-    };
+    return () => window.removeEventListener("resize", sync);
   }, []);
 
   const indices = mobile ? MOBILE_TILES : DESKTOP_TILES;
@@ -420,15 +411,20 @@ const StatementScene = () => {
                     style={{ height: tileH, borderRadius: 12 }}
                   >
                     <img
-                      src={`/transformation-${n}-after.png`}
+                      src={`/transformation-${n}-after-gray.webp`}
                       alt=""
                       width={220}
                       height={330}
                       className="h-full w-full object-cover"
-                      style={{ filter: "grayscale(1) contrast(1.05)" }}
                       loading="lazy"
                       decoding="async"
                       draggable={false}
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (!img.src.includes(".png")) {
+                          img.src = `/transformation-${n}-after.png`;
+                        }
+                      }}
                     />
                   </div>
                 </div>
@@ -442,12 +438,11 @@ const StatementScene = () => {
             style={{ borderRadius: 16 }}
           >
             <SmartImage
-              src={ASSETS.statementPortrait}
+              src="/hero-placeholder-gray.webp"
               alt=""
               className="h-full w-full object-cover"
               width={800}
               height={1000}
-              style={{ filter: "grayscale(1) contrast(1.05)" }}
               priority
             />
             <div
@@ -499,15 +494,20 @@ const StatementScene = () => {
                 style={{ borderRadius: 12, maxWidth: tileMax }}
               >
                 <img
-                  src={`/transformation-${n}-after.png`}
+                  src={`/transformation-${n}-after-gray.webp`}
                   alt=""
                   width={220}
                   height={330}
                   className="h-full w-full object-cover"
-                  style={{ filter: "grayscale(1) contrast(1.05)" }}
                   loading="lazy"
                   decoding="async"
                   draggable={false}
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.src.includes(".png")) {
+                      img.src = `/transformation-${n}-after.png`;
+                    }
+                  }}
                 />
               </div>
             ))}
@@ -519,12 +519,11 @@ const StatementScene = () => {
             style={{ borderRadius: 16 }}
           >
             <SmartImage
-              src={ASSETS.statementPortrait}
+              src="/hero-placeholder-gray.webp"
               alt=""
               className="h-full w-full object-cover"
               width={800}
               height={1000}
-              style={{ filter: "grayscale(1) contrast(1.05)" }}
               priority
             />
             <div

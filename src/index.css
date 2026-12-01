@@ -358,15 +358,47 @@
     background: var(--hairline);
   }
 
-  /* Surface helpers for section rhythm */
+  /* Surface helpers for section rhythm + static grain tile */
+  .surface-paper,
+  .surface-ink,
+  .surface-ink-2,
+  .surface-crimson,
+  .surface-footer {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .surface-paper::before,
+  .surface-ink::before,
+  .surface-ink-2::before,
+  .surface-crimson::before,
+  .surface-footer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image: url(/grain.png);
+    background-repeat: repeat;
+    background-size: 128px 128px;
+  }
+
   .surface-paper {
     background: var(--paper);
     color: var(--ink);
+  }
+  .surface-paper::before {
+    opacity: 0.06;
   }
 
   .surface-ink {
     background: var(--ink);
     color: var(--paper);
+  }
+  .surface-ink::before,
+  .surface-ink-2::before,
+  .surface-footer::before {
+    opacity: 0.1;
   }
 
   .surface-ink-2 {
@@ -378,10 +410,22 @@
     background: var(--crimson);
     color: var(--ink);
   }
+  .surface-crimson::before {
+    opacity: 0.08;
+  }
 
   .surface-footer {
     background: var(--footer-ink);
     color: var(--paper);
+  }
+
+  .surface-paper > *,
+  .surface-ink > *,
+  .surface-ink-2 > *,
+  .surface-crimson > *,
+  .surface-footer > * {
+    position: relative;
+    z-index: 1;
   }
 
   /* Blend overlays (roles from the brief) */
@@ -421,11 +465,9 @@
   }
 
   .btn-pill--glass {
-    background: rgba(231, 230, 226, 0.2);
+    background: rgba(231, 230, 226, 0.22);
     border-color: var(--paper);
     color: var(--paper);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
   }
 
   .btn-pill--ink {
@@ -538,8 +580,7 @@
     font-size: 14px;
     color: var(--paper);
     border: 1px solid var(--paper);
-    background: rgba(231, 230, 226, 0.2);
-    backdrop-filter: blur(10px);
+    background: rgba(231, 230, 226, 0.22);
     padding: 19px 29px;
     border-radius: var(--radius-pill);
     transition: border-color 0.2s var(--ease-smooth), background 0.2s var(--ease-smooth);
@@ -596,69 +637,43 @@
   will-change: transform;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .phone-float,
-  .signature-motif {
-    animation: none;
-  }
-
-  .btn-pill__label > span,
-  .btn-pill__arrow,
-  .btn-pill__arrow svg {
-    transition: none;
-  }
+[data-motion="reduced"] .phone-float,
+[data-motion="reduced"] .signature-motif {
+  animation: none;
 }
 
-/* Fixed film grain */
-.site-grain {
-  position: fixed;
+[data-motion="reduced"] .btn-pill__label > span,
+[data-motion="reduced"] .btn-pill__arrow,
+[data-motion="reduced"] .btn-pill__arrow svg {
+  transition: none;
+}
+
+/* Hero-only grain shimmer (stopped when .is-offscreen) */
+@keyframes hero-grain-shift {
+  0% { background-position: 0 0; }
+  100% { background-position: 48px -32px; }
+}
+
+.hero-grain-shimmer::before {
+  content: "";
+  position: absolute;
   inset: 0;
-  z-index: 100;
   pointer-events: none;
-  opacity: var(--grain-opacity-dark);
-  mix-blend-mode: overlay;
+  z-index: 3;
+  background-image: url(/grain.png);
+  background-repeat: repeat;
+  background-size: 128px 128px;
+  opacity: 0.1;
+  animation: hero-grain-shift 0.8s steps(6) infinite;
 }
 
-html[data-surface="light"] .site-grain,
-[data-surface="light"] .site-grain {
-  opacity: var(--grain-opacity-light);
+.hero-grain-shimmer.is-offscreen::before {
+  animation: none;
 }
 
-.site-grain__noise {
-  width: 200%;
-  height: 200%;
-  background-size: 180px 180px;
-  animation: grain-shift 4.8s steps(8) infinite;
-  will-change: transform;
-}
-
-@keyframes grain-shift {
-  0% {
-    transform: translate(0, 0);
-  }
-  12.5% {
-    transform: translate(-2%, -3%);
-  }
-  25% {
-    transform: translate(3%, 1%);
-  }
-  37.5% {
-    transform: translate(-1%, 4%);
-  }
-  50% {
-    transform: translate(4%, -2%);
-  }
-  62.5% {
-    transform: translate(-3%, 2%);
-  }
-  75% {
-    transform: translate(1%, -4%);
-  }
-  87.5% {
-    transform: translate(-4%, 1%);
-  }
-  100% {
-    transform: translate(0, 0);
+@media (prefers-reduced-motion: reduce) {
+  .hero-grain-shimmer::before {
+    animation: none;
   }
 }
 
@@ -698,12 +713,6 @@ html[data-surface="red"] .site-crosshair,
   width: 1px;
   height: 110%;
   transform: rotate(0.5deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .site-grain__noise {
-    animation: none;
-  }
 }
 
 @layer utilities {

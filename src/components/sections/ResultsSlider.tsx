@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
-import { RESULTS_PAIR_ORDER, testimonialsMeta } from "@/content/testimonials";
+import { RESULTS_PAIR_ORDER } from "@/content/testimonials";
 import { useLineReveal } from "@/motion/useLineReveal";
 import { horizontalLoop, type HorizontalLoopTimeline } from "@/motion/horizontalLoop";
 import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
+import { useMotionMode } from "@/hooks/useMotionMode";
 import {
   gsap,
   prefersReducedMotion,
@@ -14,33 +15,42 @@ import {
 } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 
-const PHOTO_W = 240;
-const PHOTO_H = 320;
+const PAIR_COUNT = RESULTS_PAIR_ORDER.length;
+
+const photoSrc = (pair: number, kind: "before" | "after") =>
+  `/transformation-${pair}-${kind}.webp`;
 
 const ResultsSlider = () => {
   const { language, isRTL } = useLanguage();
   const t = landing.proof;
   const { getVelocity } = useSmoothScroll();
+  const { reduced } = useMotionMode();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+  const indexRef = useRef(0);
   const loopRef = useRef<HorizontalLoopTimeline | null>(null);
   const [index, setIndex] = useState(0);
-  const [reduced, setReduced] = useState(false);
+  const [lateReady, setLateReady] = useState(false);
 
   useLineReveal(titleRef);
 
+  // After hero paints, mark remaining images ready to inject
   useEffect(() => {
-    setReduced(prefersReducedMotion());
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = () => setReduced(mq.matches);
-    mq.addEventListener?.("change", onChange);
-    return () => mq.removeEventListener?.("change", onChange);
+    const run = () => setLateReady(true);
+    const idle =
+      "requestIdleCallback" in window
+        ? window.requestIdleCallback(run, { timeout: 1800 })
+        : null;
+    const t = window.setTimeout(run, 1200);
+    return () => {
+      if (idle && "cancelIdleCallback" in window) window.cancelIdleCallback(idle);
+      window.clearTimeout(t);
+    };
   }, []);
 
-  // Entrance + wipe + loop (full motion only)
   useEffect(() => {
     registerGsap();
     const track = trackRef.current;
@@ -59,10 +69,9 @@ const ResultsSlider = () => {
         const after = card.querySelector<HTMLElement>("[data-after]");
         if (after) gsap.set(after, { clipPath: "inset(0 0% 0 0)" });
       });
-      return;
+      return () => undefined;
     }
 
-    // Entrance then start loop (loop owns xPercent; clear entrance x first)
     gsap.set(cards, {
       x: 140,
       rotation: 3,
@@ -79,28 +88,24 @@ const ResultsSlider = () => {
       cards.forEach((card) => {
         const after = card.querySelector<HTMLElement>("[data-after]");
         const wipeLine = card.querySelector<HTMLElement>("[data-wipe-line]");
-        const beforeLabel = card.querySelector<HTMLElement>("[data-before-label]");
-        const afterLabel = card.querySelector<HTMLElement>("[data-after-label]");
         if (!after) return;
         gsap.set(after, { clipPath: "inset(0 100% 0 0)" });
-        gsap.set(wipeLine, { left: "0%" });
-        gsap.set(beforeLabel, { opacity: 1 });
-        gsap.set(afterLabel, { opacity: 0 });
+        if (wipeLine) gsap.set(wipeLine, { left: "0%" });
 
         const wipe = gsap.timeline({
           scrollTrigger: { trigger: card, start: "top 70%", once: true },
+          delay: 0.3,
         });
-        wipe.to(after, { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "power3.inOut" }, 0);
-        wipe.to(wipeLine, { left: "100%", duration: 0.9, ease: "power3.inOut" }, 0);
-        wipe.to(beforeLabel, { opacity: 0, duration: 0.35 }, 0.2);
-        wipe.to(afterLabel, { opacity: 1, duration: 0.35 }, 0.45);
+        wipe.to(after, { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: "power3.inOut" }, 0);
+        if (wipeLine) wipe.to(wipeLine, { left: "100%", duration: 0.8, ease: "power3.inOut" }, 0);
+        wipe.set(wipeLine, { opacity: 0 });
         cleanups.push(() => {
           wipe.scrollTrigger?.kill();
           wipe.kill();
         });
       });
 
-      const gap = window.matchMedia("(min-width: 768px)").matches ? 20 : 16;
+      const gap = window.matchMedia("(min-width: 768px)").matches ? 16 : 16;
       const loop = horizontalLoop(cards, {
         speed: 0.5,
         paused: false,
@@ -108,7 +113,11 @@ const ResultsSlider = () => {
         reversed: isRTL,
         paddingRight: gap,
         draggable: !isTouchDevice() && window.matchMedia("(min-width: 768px)").matches,
-        onChange: (_el, i) => setIndex(i % RESULTS_PAIR_ORDER.length),
+        onChange: (_el, i) => {
+          const next = ((i % PAIR_COUNT) + PAIR_COUNT) % PAIR_COUNT;
+          indexRef.current = next;
+          setIndex(next);
+        },
       });
       loopRef.current = loop;
       gsap.set(loop, { timeScale: isRTL ? -0.5 : 0.5 });
@@ -165,9 +174,8 @@ const ResultsSlider = () => {
           ease: "none",
           onUpdate: () => {
             if (!progress) return;
-            const i = loop.current();
-            const pct = ((i % RESULTS_PAIR_ORDER.length) + 1) / RESULTS_PAIR_ORDER.length;
-            progress.style.width = `${pct * 100}%`;
+            const i = ((loop.current() % PAIR_COUNT) + PAIR_COUNT) % PAIR_COUNT;
+            progress.style.width = `${((i + 1) / PAIR_COUNT) * 100}%`;
           },
         }
       );
@@ -182,37 +190,45 @@ const ResultsSlider = () => {
       });
     };
 
-    const enter = gsap.to(cards, {
-      x: 0,
-      rotation: 0,
-      clipPath: "inset(0 0 0 0% round 16px)",
-      duration: 1.1,
-      ease: "expo.out",
-      stagger: 0.07,
-      delay: 0.2,
-      scrollTrigger: {
-        trigger: section,
-        start: "top 75%",
-        once: true,
-        onEnter: () => {
-          /* keep */
+    const waitFirstFour = async () => {
+      const imgs = Array.from(
+        track.querySelectorAll<HTMLImageElement>("[data-card][data-eager] img")
+      );
+      await Promise.all(
+        imgs.map((img) =>
+          img.decode().catch(() => undefined)
+        )
+      );
+    };
+
+    let enter: gsap.core.Tween | null = null;
+    void waitFirstFour().then(() => {
+      enter = gsap.to(cards, {
+        x: 0,
+        rotation: 0,
+        clipPath: "inset(0 0 0 0% round 16px)",
+        duration: 1.1,
+        ease: "expo.out",
+        stagger: 0.07,
+        delay: 0.2,
+        scrollTrigger: {
+          trigger: section,
+          start: "top 75%",
+          once: true,
         },
-      },
-      onComplete: startLoop,
+        onComplete: startLoop,
+      });
+      cleanups.push(() => {
+        enter?.scrollTrigger?.kill();
+        enter?.kill();
+      });
     });
 
-    // If section already in view, ensure loop eventually starts
     const fallback = window.setTimeout(() => {
       if (!loopRef.current) startLoop();
-    }, 2500);
+    }, 2800);
+    cleanups.push(() => window.clearTimeout(fallback));
 
-    cleanups.push(() => {
-      enter.scrollTrigger?.kill();
-      enter.kill();
-      window.clearTimeout(fallback);
-    });
-
-    // DRAG cursor
     if (cursor && !isTouchDevice() && window.matchMedia("(min-width: 768px)").matches) {
       gsap.set(cursor, { opacity: 0, scale: 0, x: 0, y: 0 });
       const xTo = gsap.quickTo(cursor, "x", { duration: 0.4, ease: "power3" });
@@ -247,7 +263,7 @@ const ResultsSlider = () => {
     const track = trackRef.current;
     if (!track) return;
     gsap.to(track, {
-      x: `+=${dir * (isRTL ? 1 : -1) * 280}`,
+      x: `+=${dir * (isRTL ? 1 : -1) * 320}`,
       duration: 0.55,
       ease: "power3.out",
     });
@@ -255,16 +271,14 @@ const ResultsSlider = () => {
 
   const dragLabel =
     language === "ar" ? "اسحب" : language === "fr" ? "GLISSER" : "DRAG";
-
-  const metaByPair = new Map(testimonialsMeta.map((m) => [m.pairIndex, m]));
-  const displayIndex = (index % RESULTS_PAIR_ORDER.length) + 1;
+  const displayIndex = (index % PAIR_COUNT) + 1;
 
   return (
     <section
       id="proof"
       ref={sectionRef}
       data-nav-theme="dark"
-      className="surface-ink section-padding overflow-hidden relative md:cursor-none cursor-auto"
+      className="surface-ink overflow-hidden relative md:cursor-none cursor-auto pt-[var(--section-pad,clamp(3.5rem,8vw,6.5rem))] pb-16"
     >
       {!isTouchDevice() ? (
         <div
@@ -306,43 +320,33 @@ const ResultsSlider = () => {
       <div
         ref={trackRef}
         className={cn(
-          "flex gap-4 md:gap-5 px-[var(--inset-frame)] w-max will-change-transform",
+          "flex gap-4 px-[var(--inset-frame)] w-max will-change-transform",
           reduced && "max-md:overflow-x-auto max-md:snap-x max-md:snap-mandatory max-md:w-full scrollbar-none",
           isRTL && reduced && "flex-row-reverse"
         )}
       >
-        {RESULTS_PAIR_ORDER.map((pairIndex) => {
-          const meta = metaByPair.get(pairIndex);
-          const before = `/transformation-${pairIndex}-before.png`;
-          const after = `/transformation-${pairIndex}-after.png`;
-          return (
-            <ResultCard
-              key={pairIndex}
-              before={before}
-              after={after}
-              beforeLabel={t.before[language]}
-              afterLabel={t.after[language]}
-              holdHint={
-                language === "en"
-                  ? "Hold to see before"
-                  : language === "fr"
-                    ? "Maintenir pour avant"
-                    : "ضغط باش تشوف قبل"
-              }
-              meta={meta}
-              isRTL={isRTL}
-              reduced={reduced}
-            />
-          );
-        })}
+        {RESULTS_PAIR_ORDER.map((pairIndex, i) => (
+          <ResultCard
+            key={pairIndex}
+            pairIndex={pairIndex}
+            before={photoSrc(pairIndex, "before")}
+            after={photoSrc(pairIndex, "after")}
+            beforeLabel={t.before[language]}
+            afterLabel={t.after[language]}
+            isRTL={isRTL}
+            reduced={reduced}
+            eager={i < 4 || lateReady}
+            priority={i < 4}
+          />
+        ))}
       </div>
 
-      <div className="container-tight mt-6 flex items-center gap-4">
+      <div className="container-tight mt-8 flex items-center gap-4">
         <p className="font-label text-[12px] tracking-[0.14em] text-paper/70 tabular-nums">
-          {String(displayIndex).padStart(2, "0")} / {String(RESULTS_PAIR_ORDER.length).padStart(2, "0")}
+          {String(displayIndex).padStart(2, "0")} / {String(PAIR_COUNT).padStart(2, "0")}
         </p>
         <div className="flex-1 h-[2px] bg-paper/15 overflow-hidden rounded-full">
-          <div ref={progressRef} className="h-full bg-paper w-[6%] transition-[width] duration-300" />
+          <div ref={progressRef} className="h-full bg-paper w-[6%]" />
         </div>
       </div>
     </section>
@@ -350,97 +354,150 @@ const ResultsSlider = () => {
 };
 
 const ResultCard = ({
+  pairIndex,
   before,
   after,
   beforeLabel,
   afterLabel,
-  holdHint,
-  meta,
   isRTL,
   reduced,
+  eager,
+  priority,
 }: {
+  pairIndex: number;
   before: string;
   after: string;
   beforeLabel: string;
   afterLabel: string;
-  holdHint: string;
-  meta?: { firstName: string; quote: string };
   isRTL: boolean;
   reduced: boolean;
+  eager: boolean;
+  priority: boolean;
 }) => {
-  const [holding, setHolding] = useState(false);
+  const beforeSlot = (
+    <PhotoSlot
+      src={before}
+      label={beforeLabel}
+      tone="before"
+      eager={eager}
+      priority={priority}
+      fallback={`/transformation-${pairIndex}-before.png`}
+    />
+  );
+  const afterSlot = (
+    <PhotoSlot
+      src={after}
+      label={afterLabel}
+      tone="after"
+      eager={eager}
+      priority={priority}
+      wipe={!reduced}
+      fallback={`/transformation-${pairIndex}-after.png`}
+    />
+  );
 
   return (
     <article
       data-card
-      className="snap-start shrink-0 flex flex-col gap-3"
-      style={{ width: PHOTO_W }}
+      data-eager={priority ? "" : undefined}
+      className="snap-start shrink-0 overflow-hidden rounded-[16px] bg-ink-2"
+      style={
+        {
+          ["--pair-w"]: "clamp(140px, 28vw, 200px)",
+          width: "calc(2 * var(--pair-w) + 2px)",
+        } as CSSProperties
+      }
     >
-      <div
-        className="relative overflow-hidden rounded-[16px] bg-ink select-none"
-        style={{ width: PHOTO_W, height: PHOTO_H, maxWidth: PHOTO_W * 1.2 }}
-        onPointerDown={() => setHolding(true)}
-        onPointerUp={() => setHolding(false)}
-        onPointerLeave={() => setHolding(false)}
-        onPointerCancel={() => setHolding(false)}
-        title={holdHint}
-      >
-        <img
-          src={before}
-          alt=""
-          width={PHOTO_W}
-          height={PHOTO_H}
-          className={cn(
-            "absolute inset-0 h-full w-full object-cover transition-opacity duration-200",
-            holding ? "opacity-100 z-[2]" : "opacity-40 z-[1]"
-          )}
-          style={{ filter: holding ? "none" : "brightness(0.55)" }}
-          draggable={false}
-        />
-        <img
-          data-after
-          src={after}
-          alt=""
-          width={PHOTO_W}
-          height={PHOTO_H}
-          className={cn(
-            "absolute inset-0 h-full w-full object-cover z-[2]",
-            holding && "opacity-0"
-          )}
-          style={reduced ? undefined : { clipPath: "inset(0 100% 0 0)" }}
-          draggable={false}
-        />
-        {!reduced && (
-          <div
-            data-wipe-line
-            className="absolute top-0 bottom-0 w-[2px] bg-paper z-[3] pointer-events-none"
-            style={{ left: 0 }}
-            aria-hidden
-          />
+      <div className={cn("flex", isRTL && "flex-row-reverse")}>
+        {isRTL ? (
+          <>
+            {afterSlot}
+            <div className="w-[2px] shrink-0 bg-paper self-stretch" aria-hidden />
+            {beforeSlot}
+          </>
+        ) : (
+          <>
+            {beforeSlot}
+            <div className="w-[2px] shrink-0 bg-paper self-stretch" aria-hidden />
+            {afterSlot}
+          </>
         )}
-        <span
-          data-before-label
-          className="absolute bottom-2 start-2 z-[4] font-label text-[9px] tracking-[0.14em] uppercase text-paper bg-ink/70 px-2 py-1 rounded-pill"
-        >
-          {beforeLabel}
-        </span>
-        <span
-          data-after-label
-          className="absolute bottom-2 start-2 z-[4] font-label text-[9px] tracking-[0.14em] uppercase text-paper bg-ink/70 px-2 py-1 rounded-pill"
-          style={{ opacity: reduced ? 1 : 0 }}
-        >
-          {afterLabel}
-        </span>
       </div>
-      {meta ? (
-        <div className={cn("px-1", isRTL && "text-right")}>
-          <p className="font-label text-[12px] uppercase tracking-[0.12em] text-paper">
-            {meta.firstName}
-          </p>
-          <p className="text-body-s text-paper/70 mt-1">{meta.quote}</p>
-        </div>
-      ) : null}
     </article>
+  );
+};
+
+const PhotoSlot = ({
+  src,
+  fallback,
+  label,
+  tone,
+  eager,
+  priority,
+  wipe,
+}: {
+  src: string;
+  fallback: string;
+  label: string;
+  tone: "before" | "after";
+  eager: boolean;
+  priority: boolean;
+  wipe?: boolean;
+}) => {
+  const [visible, setVisible] = useState(false);
+  const [href, setHref] = useState(src);
+
+  if (!eager) {
+    return (
+      <div
+        className="relative bg-ink-2"
+        style={{ width: "var(--pair-w, 200px)", aspectRatio: "3 / 4" }}
+      />
+    );
+  }
+
+  return (
+    <div
+      className="relative overflow-hidden bg-ink-2"
+      style={{ width: "var(--pair-w, 200px)", aspectRatio: "3 / 4", maxWidth: "240px" }}
+    >
+      <img
+        data-after={wipe ? "" : undefined}
+        src={href}
+        alt=""
+        width={200}
+        height={267}
+        className="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-300"
+        style={{
+          opacity: visible ? 1 : 0,
+          ...(wipe ? { clipPath: "inset(0 100% 0 0)" } : null),
+        }}
+        loading={priority ? "eager" : "eager"}
+        fetchPriority={priority ? "high" : "auto"}
+        decoding="async"
+        draggable={false}
+        onLoad={() => setVisible(true)}
+        onError={() => {
+          if (href !== fallback) setHref(fallback);
+        }}
+      />
+      {wipe ? (
+        <div
+          data-wipe-line
+          className="absolute top-0 bottom-0 w-[2px] bg-crimson z-[2] pointer-events-none"
+          style={{ left: 0 }}
+          aria-hidden
+        />
+      ) : null}
+      <span
+        className={cn(
+          "absolute top-2 start-2 z-[3] font-label text-[10px] font-semibold tracking-[0.12em] uppercase px-2 py-1 rounded-sm",
+          tone === "after" ? "bg-crimson text-paper" : "bg-ink/70 text-paper"
+        )}
+      >
+        {label}
+      </span>
+    </div>
   );
 };
 
