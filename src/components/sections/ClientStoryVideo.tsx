@@ -1,339 +1,372 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
+import { Pause, Play, Volume2 } from "lucide-react";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
 import { ASSETS } from "@/lib/constants";
 import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
-import { gsap, prefersReducedMotion, registerGsap } from "@/lib/gsap";
+import { useMotionMode } from "@/hooks/useMotionMode";
+import { useIsMobile } from "@/hooks/useMediaQuery";
+import { claimExclusiveMedia, observeInView } from "@/motion/inView";
+import { gsap, ScrollTrigger, prefersReducedMotion, registerGsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 
-const playLabel = {
-  en: "Play the client story",
-  fr: "Lire l’histoire client",
-  ar: "شوف رأيهم",
+const VIDEO_SRC = ASSETS.testimonialVideo;
+const BACKDROP_SRC = "/testimonial-backdrop.webp";
+const SOUND_KEY = "hb-testimonial-sound";
+
+/** Fractions of the pinned scroll distance. */
+const GROW_END = 0.35;
+const SHRINK_START = 0.85;
+
+const copy = {
+  sound: { en: "Tap for sound", fr: "Activer le son", ar: "شغّل الصوت" },
+  play: { en: "Play", fr: "Lecture", ar: "تشغيل" },
+  pause: { en: "Pause", fr: "Pause", ar: "إيقاف" },
+  watch: { en: "Play the client story", fr: "Lire l’histoire client", ar: "شوف رأيهم" },
 } as const;
 
-const VIDEO_SRC = ASSETS.testimonialVideo;
+const soundRemembered = () => {
+  try {
+    return sessionStorage.getItem(SOUND_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
 
 const ClientStoryVideo = () => {
   const { language, isRTL } = useLanguage();
   const t = landing.proof.voice;
-  const { lenis } = useSmoothScroll();
+  const { reduced } = useMotionMode();
+  const isMobile = useIsMobile();
+  const { scrollTo } = useSmoothScroll();
   const sectionRef = useRef<HTMLElement>(null);
-  const playBtnRef = useRef<HTMLButtonElement>(null);
-  const modalRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const warmRef = useRef<HTMLVideoElement>(null);
-  const [open, setOpen] = useState(false);
-  const [buffering, setBuffering] = useState(false);
-  const titleId = useId();
+  const titleRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLImageElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const stRef = useRef<ScrollTrigger | null>(null);
+  const fullRef = useRef(false);
+  const [playing, setPlaying] = useState(false);
+  const [soundOn, setSoundOn] = useState(soundRemembered);
 
-  // Warm the MP4 as soon as the section is near the viewport (faststart → quick first frame)
+  // Attach the source only when the section is close (keeps first load light)
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section) return;
-
-    const warm = () => {
-      const warmEl = warmRef.current;
-      if (!warmEl) return;
-      if (!warmEl.src) {
-        warmEl.src = VIDEO_SRC;
-        warmEl.preload = "auto";
-        warmEl.load();
-      }
-      // Also hint the browser with a preload link once
-      if (!document.querySelector(`link[data-testimonial-preload]`)) {
-        const link = document.createElement("link");
-        link.rel = "preload";
-        link.as = "video";
-        link.href = VIDEO_SRC;
-        link.setAttribute("data-testimonial-preload", "1");
-        document.head.appendChild(link);
-      }
-    };
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        warm();
-        io.disconnect();
-      },
-      { rootMargin: "500px 0px", threshold: 0 }
-    );
-    io.observe(section);
-
-    return () => io.disconnect();
-  }, []);
-
-  const playWhenReady = (video: HTMLVideoElement) => {
-    setBuffering(true);
-    const tryPlay = () => {
-      video.muted = false;
-      video.controls = true;
-      void video
-        .play()
-        .then(() => setBuffering(false))
-        .catch(() => setBuffering(false));
-    };
-
-    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-      tryPlay();
-      return;
-    }
-
-    const onReady = () => {
-      video.removeEventListener("canplay", onReady);
-      video.removeEventListener("loadeddata", onReady);
-      tryPlay();
-    };
-    video.addEventListener("canplay", onReady);
-    video.addEventListener("loadeddata", onReady);
-    // Safety: stop spinner even if stalled
-    window.setTimeout(() => setBuffering(false), 8000);
-  };
-
-  const openLightbox = () => {
-    // Kick download immediately on tap (before React paints the portal)
-    const warmEl = warmRef.current;
-    if (warmEl && !warmEl.src) {
-      warmEl.src = VIDEO_SRC;
-      warmEl.preload = "auto";
-      warmEl.load();
-    }
-    setOpen(true);
-  };
-
-  const closeLightbox = () => {
     const video = videoRef.current;
-    if (video) {
-      video.pause();
-      if (video.ended) video.currentTime = 0;
-    }
-    setBuffering(false);
-    setOpen(false);
-    requestAnimationFrame(() => playBtnRef.current?.focus());
-  };
-
-  // Lock scroll + focus trap while open
-  useEffect(() => {
-    if (!open) return;
-    registerGsap();
-    const prevOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    lenis?.stop();
-
-    const modal = modalRef.current;
-    const video = videoRef.current;
-    const backdrop = modal?.querySelector<HTMLElement>("[data-lightbox-backdrop]");
-    const panel = modal?.querySelector<HTMLElement>("[data-lightbox-panel]");
-
-    if (prefersReducedMotion()) {
-      if (backdrop) gsap.set(backdrop, { opacity: 1 });
-      if (panel) gsap.set(panel, { opacity: 1, scale: 1 });
-    } else {
-      if (backdrop) gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" });
-      if (panel) {
-        gsap.fromTo(
-          panel,
-          { opacity: 0, scale: 0.96 },
-          { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out" }
-        );
-      }
-    }
-
-    if (video) {
-      // Reuse warmed buffer when possible
-      if (!video.src || video.src !== new URL(VIDEO_SRC, window.location.href).href) {
+    if (!section || !video) return;
+    return observeInView(
+      section,
+      (near) => {
+        if (!near || video.getAttribute("src")) return;
+        video.preload = "auto";
         video.src = VIDEO_SRC;
-      }
-      video.preload = "auto";
-      if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) video.load();
-      playWhenReady(video);
+        video.load();
+      },
+      "1200px 0px"
+    );
+  }, [reduced, isMobile]);
+
+  // Video state → React only on play/pause events (not per frame); progress line via ref
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const bar = barRef.current;
+    const tick = () => {
+      if (bar && video.duration) bar.style.transform = `scaleX(${video.currentTime / video.duration})`;
+    };
+    const onPlay = () => {
+      setPlaying(true);
+      gsap.ticker.add(tick);
+    };
+    const onPause = () => {
+      setPlaying(false);
+      gsap.ticker.remove(tick);
+      tick();
+    };
+    video.addEventListener("play", onPlay);
+    video.addEventListener("pause", onPause);
+    video.addEventListener("ended", onPause);
+    return () => {
+      gsap.ticker.remove(tick);
+      video.removeEventListener("play", onPlay);
+      video.removeEventListener("pause", onPause);
+      video.removeEventListener("ended", onPause);
+    };
+  }, [reduced, isMobile]);
+
+  const startPlayback = async () => {
+    const video = videoRef.current;
+    if (!video) return;
+    claimExclusiveMedia("testimonial");
+    video.playsInline = true;
+    video.muted = !soundRemembered();
+    try {
+      await video.play();
+    } catch {
+      video.muted = true;
+      setSoundOn(false);
+      await video.play().catch(() => undefined);
     }
+  };
 
-    const focusables = () =>
-      Array.from(
-        modal?.querySelectorAll<HTMLElement>(
-          'button, [href], video, [tabindex]:not([tabindex="-1"])'
-        ) ?? []
-      ).filter((el) => !el.hasAttribute("disabled"));
+  const stopPlayback = () => {
+    videoRef.current?.pause();
+    claimExclusiveMedia("hero");
+  };
 
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        closeLightbox();
-        return;
-      }
-      if (e.key !== "Tab" || !modal) return;
-      const nodes = focusables();
-      if (!nodes.length) return;
-      const first = nodes[0];
-      const last = nodes[nodes.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
+  // Pinned grow → hold → shrink
+  useEffect(() => {
+    registerGsap();
+    const stage = stageRef.current;
+    const wrap = wrapRef.current;
+    const title = titleRef.current;
+    const controls = controlsRef.current;
+    if (!stage || !wrap || !title || !controls || prefersReducedMotion()) return;
+    const backdrop = backdropRef.current;
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+
+    const vh = () => stage.clientHeight;
+    const vw = () => stage.clientWidth;
+    // Card scale: desktop 72vh tall; mobile 78vw wide, starting just under the title block
+    const cardTop = () => title.offsetTop + title.offsetHeight + 16;
+    const s0 = () => (mobile ? Math.min(0.78, (vh() - cardTop() - 20) / vh()) : 0.72);
+    const x0 = () => (mobile ? 0 : vw() * 0.2 * (isRTL ? -1 : 1));
+    const y0 = () => (mobile ? cardTop() - (vh() * (1 - s0())) / 2 : 0);
+    const r0 = () => 16 / s0();
+
+    gsap.set(wrap, { xPercent: -50, yPercent: -50, transformOrigin: "50% 50%" });
+    gsap.set(controls, { autoAlpha: 0 });
+
+    const setFull = (full: boolean) => {
+      if (full === fullRef.current) return;
+      fullRef.current = full;
+      if (full) document.documentElement.dataset.stage = "video";
+      else delete document.documentElement.dataset.stage;
+      gsap.to(controls, { autoAlpha: full ? 1 : 0, duration: 0.25, overwrite: true });
+      if (full) void startPlayback();
+      else stopPlayback();
     };
 
-    window.addEventListener("keydown", onKey);
-    modal?.querySelector<HTMLButtonElement>("[data-lightbox-close]")?.focus();
+    const tl = gsap.timeline({
+      defaults: { ease: "none" },
+      scrollTrigger: {
+        trigger: stage,
+        pin: true,
+        start: "top top",
+        end: "+=150%",
+        scrub: 0.6,
+        anticipatePin: 1,
+        refreshPriority: 2,
+        invalidateOnRefresh: true,
+        onToggle: (self) => {
+          wrap.style.willChange = self.isActive ? "transform" : "";
+        },
+        onLeave: () => setFull(false),
+        onLeaveBack: () => setFull(false),
+      },
+      onUpdate: () => {
+        const p = tl.progress();
+        setFull(p >= GROW_END - 0.01 && p <= SHRINK_START + 0.01);
+      },
+    });
 
+    tl.fromTo(
+      wrap,
+      { scale: s0, x: x0, y: y0, borderRadius: r0 },
+      { scale: 1, x: 0, y: 0, borderRadius: 0, duration: GROW_END, ease: "power2.inOut" },
+      0
+    )
+      .fromTo(title, { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -24, duration: 0.2 }, 0)
+      .to({}, { duration: SHRINK_START - GROW_END }, GROW_END)
+      .to(
+        wrap,
+        { scale: s0, x: x0, y: y0, borderRadius: r0, duration: 1 - SHRINK_START, ease: "power2.inOut" },
+        SHRINK_START
+      )
+      .to(title, { autoAlpha: 1, y: 0, duration: 1 - SHRINK_START }, SHRINK_START);
+    if (backdrop && !mobile) {
+      tl.fromTo(backdrop, { opacity: 0 }, { opacity: 0.35, duration: GROW_END }, 0).to(
+        backdrop,
+        { opacity: 0, duration: 1 - SHRINK_START },
+        SHRINK_START
+      );
+    }
+
+    stRef.current = tl.scrollTrigger ?? null;
     return () => {
-      window.removeEventListener("keydown", onKey);
-      document.documentElement.style.overflow = prevOverflow;
-      lenis?.start();
+      stRef.current = null;
+      fullRef.current = false;
+      delete document.documentElement.dataset.stage;
+      tl.scrollTrigger?.kill();
+      tl.kill();
+      gsap.set([wrap, title, controls], { clearProps: "all" });
+      if (backdrop) gsap.set(backdrop, { clearProps: "opacity" });
+      videoRef.current?.pause();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, lenis]);
+  }, [reduced, isMobile, isRTL]);
 
-  const card = (
-    <button
-      ref={playBtnRef}
-      type="button"
-      onClick={openLightbox}
-      onPointerEnter={() => {
-        const warmEl = warmRef.current;
-        if (warmEl && !warmEl.src) {
-          warmEl.src = VIDEO_SRC;
-          warmEl.preload = "auto";
-          warmEl.load();
-        }
-      }}
-      className="group relative mx-auto block w-full overflow-hidden rounded-[16px] bg-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson max-md:h-auto max-md:max-w-full md:h-[min(78vh,720px)] md:max-w-[min(100%,calc(min(78vh,720px)*9/16))]"
-      style={{ aspectRatio: "9 / 16" }}
-      aria-label={playLabel[language]}
-      aria-haspopup="dialog"
-    >
-      <img
-        src={ASSETS.testimonialCover}
-        alt=""
-        width={720}
-        height={1280}
-        className="absolute inset-0 h-full w-full object-cover"
-        loading="lazy"
-        decoding="async"
-      />
-      <span className="absolute inset-0 z-[1] flex items-center justify-center">
-        <span className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-paper text-ink transition-transform duration-300 group-hover:scale-[1.06]">
-          <span
-            className="ml-1 block border-y-[11px] border-y-transparent border-l-[18px] border-l-ink"
-            aria-hidden
-          />
-        </span>
-      </span>
-    </button>
+  const enableSound = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    try {
+      sessionStorage.setItem(SOUND_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+    setSoundOn(true);
+    claimExclusiveMedia("testimonial");
+    video.muted = false;
+    video.currentTime = 0;
+    void video.play().catch(() => undefined);
+  };
+
+  const togglePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      claimExclusiveMedia("testimonial");
+      void video.play().catch(() => undefined);
+    } else video.pause();
+  };
+
+  // Tapping the card scrolls to the "hold" position where it plays full screen
+  const goFull = () => {
+    const st = stRef.current;
+    if (!st || fullRef.current) return;
+    scrollTo(st.start + (st.end - st.start) * 0.5, { duration: 1 });
+  };
+
+  const titleBlock = (
+    <>
+      <p className="eyebrow text-crimson-ui mb-3 md:mb-4">{t.tag[language]}</p>
+      <h2 className={cn("text-paper", isMobile ? "text-display-l" : "text-display-xl")}>{t.title[language]}</h2>
+      {!isMobile ? <p className="mt-5 text-body-l text-paper/75 max-w-md">{t.line[language]}</p> : null}
+    </>
   );
 
-  const lightbox =
-    open && typeof document !== "undefined"
-      ? createPortal(
+  if (reduced) {
+    return (
+      <section
+        ref={sectionRef}
+        id="video-testimonial"
+        data-nav-theme="dark"
+        className="surface-ink relative py-10 md:py-14 px-[clamp(1.25rem,4vw,3.5rem)]"
+      >
+        <div className="container-tight grid gap-8 lg:gap-14 items-center md:grid-cols-2">
+          <div className={cn(isRTL && "text-right md:order-last")}>{titleBlock}</div>
+          <div className="mx-auto w-[min(78vw,340px)] md:w-auto md:h-[min(78vh,720px)] aspect-[9/16] overflow-hidden rounded-[16px] bg-ink">
+            <video
+              ref={videoRef}
+              className="h-full w-full object-cover"
+              poster={ASSETS.testimonialCover}
+              playsInline
+              controls
+              preload="none"
+              aria-label={copy.watch[language]}
+            />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section ref={sectionRef} id="video-testimonial" data-nav-theme="dark" className="surface-ink relative">
+      <div ref={stageRef} className="relative h-[100svh] overflow-hidden bg-ink">
+        {!isMobile ? (
+          <img
+            ref={backdropRef}
+            src={BACKDROP_SRC}
+            alt=""
+            aria-hidden
+            className="absolute inset-0 h-full w-full object-cover opacity-0"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : null}
+
+        <div
+          ref={titleRef}
+          className={cn(
+            "absolute z-[1]",
+            isMobile
+              ? "inset-x-5 top-[72px]"
+              : cn(
+                  "inset-y-0 flex w-[38%] flex-col justify-center",
+                  isRTL ? "right-[8%] text-right" : "left-[8%]"
+                ),
+            isMobile && isRTL && "text-right"
+          )}
+        >
+          {titleBlock}
+        </div>
+
+        <div
+          ref={wrapRef}
+          className={cn(
+            "absolute left-1/2 top-1/2 z-[2] overflow-hidden bg-ink rounded-[16px]",
+            isMobile ? "h-[100svh] w-screen" : "h-[100svh] aspect-[9/16]"
+          )}
+          onClick={goFull}
+        >
+          <video
+            ref={videoRef}
+            className="h-full w-full object-cover"
+            poster={ASSETS.testimonialCover}
+            muted
+            playsInline
+            loop={false}
+            preload="none"
+            aria-label={t.mediaLabel[language]}
+            onClick={(e) => {
+              if (!fullRef.current) return;
+              e.stopPropagation();
+              togglePlay();
+            }}
+          />
+        </div>
+
+        {/* Controls sit over the full-size video area, outside the scaled wrapper */}
+        <div
+          ref={controlsRef}
+          className={cn(
+            "pointer-events-none absolute left-1/2 top-1/2 z-[3] -translate-x-1/2 -translate-y-1/2",
+            isMobile ? "h-[100svh] w-screen" : "h-[100svh] aspect-[9/16]"
+          )}
+        >
           <div
-            ref={modalRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            className="fixed inset-0 z-[200] flex items-center justify-center"
-            style={{ overscrollBehavior: "contain" }}
+            className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 px-4"
+            style={{ paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}
+            dir="ltr"
           >
             <button
               type="button"
-              data-lightbox-backdrop
-              className="absolute inset-0 bg-ink/94 border-0 cursor-default"
-              aria-label="Close"
-              onClick={closeLightbox}
-            />
-            <div
-              data-lightbox-panel
-              className="relative z-[1] flex flex-col items-center"
-              style={{
-                height: "min(92vh, 1280px)",
-                maxWidth: "92vw",
-                aspectRatio: "9 / 16",
-                width: "auto",
-              }}
+              onClick={togglePlay}
+              className="pointer-events-auto h-11 w-11 rounded-full bg-ink/70 text-paper flex items-center justify-center"
+              aria-label={playing ? copy.pause[language] : copy.play[language]}
             >
-              <p id={titleId} className="sr-only">
-                {t.title[language]}
-              </p>
+              {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
+            </button>
+            {!soundOn ? (
               <button
                 type="button"
-                data-lightbox-close
-                onClick={closeLightbox}
-                className="absolute z-[2] h-11 w-11 rounded-full border border-paper/40 bg-ink/60 text-paper flex items-center justify-center"
-                style={{
-                  top: "max(12px, env(safe-area-inset-top))",
-                  insetInlineEnd: "max(12px, env(safe-area-inset-right))",
-                }}
-                aria-label="Close"
+                onClick={enableSound}
+                className="pointer-events-auto h-11 rounded-full bg-ink/70 px-5 text-paper flex items-center gap-2 font-label text-[12px] uppercase tracking-[0.12em]"
               >
-                ✕
+                <Volume2 className="h-4 w-4" aria-hidden />
+                {copy.sound[language]}
               </button>
-              <video
-                ref={videoRef}
-                className="h-full w-full rounded-[12px] bg-ink object-contain"
-                poster={ASSETS.testimonialCoverJpg}
-                playsInline
-                controls
-                preload="auto"
-                src={VIDEO_SRC}
-              />
-              {buffering ? (
-                <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center bg-ink/40">
-                  <span className="h-10 w-10 rounded-full border-2 border-paper/30 border-t-paper animate-spin" />
-                </div>
-              ) : null}
-            </div>
-          </div>,
-          document.body
-        )
-      : null;
-
-  return (
-    <section
-      ref={sectionRef}
-      data-nav-theme="dark"
-      className="surface-ink relative py-10 md:py-14 px-[clamp(1.25rem,4vw,3.5rem)]"
-      id="video-testimonial"
-    >
-      {/* Hidden warmer — starts buffering before the user taps play */}
-      <video
-        ref={warmRef}
-        className="pointer-events-none absolute h-0 w-0 opacity-0"
-        muted
-        playsInline
-        preload="none"
-        aria-hidden
-        tabIndex={-1}
-      />
-
-      <div className="container-tight">
-        <div className={cn("mb-6 md:hidden", isRTL && "text-right")}>
-          <p className="eyebrow text-crimson-ui mb-3">{t.tag[language]}</p>
-          <h2 className="text-display-xl text-paper">{t.title[language]}</h2>
-          <p className="mt-3 text-body-l text-paper/75 max-w-md">{t.line[language]}</p>
-        </div>
-
-        <div className={cn("grid gap-8 lg:gap-14 items-center", "md:grid-cols-2")}>
-          <div
-            className={cn(
-              "flex justify-center md:justify-start",
-              "max-md:mx-auto max-md:w-[min(78vw,340px)]"
-            )}
-          >
-            {card}
+            ) : null}
           </div>
-
-          <div className={cn("hidden md:block", isRTL && "text-right md:order-first")}>
-            <p className="eyebrow text-crimson-ui mb-4">{t.tag[language]}</p>
-            <h2 className="text-display-xl text-paper">{t.title[language]}</h2>
-            <p className="mt-5 text-body-l text-paper/75 max-w-md">{t.line[language]}</p>
+          <div className="absolute inset-x-0 bottom-0 h-[2px] bg-paper/20">
+            <div ref={barRef} className="h-full w-full origin-left bg-paper" style={{ transform: "scaleX(0)" }} />
           </div>
         </div>
       </div>
-      {lightbox}
     </section>
   );
 };

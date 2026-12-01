@@ -29,6 +29,13 @@ const StickyApplyButton = () => {
       const nearTop = y < window.innerHeight * 0.7;
       const finalEl = document.querySelector<HTMLElement>("#final-cta");
       const footerEl = document.querySelector("footer");
+      const storyEl = document.querySelector<HTMLElement>("#video-testimonial");
+      const overStory = storyEl
+        ? (() => {
+            const r = storyEl.getBoundingClientRect();
+            return r.top < window.innerHeight * 0.5 && r.bottom > window.innerHeight * 0.5;
+          })()
+        : false;
       const overFinal = finalEl
         ? (() => {
             const r = finalEl.getBoundingClientRect();
@@ -38,7 +45,7 @@ const StickyApplyButton = () => {
       const overFooter = footerEl
         ? footerEl.getBoundingClientRect().top < window.innerHeight - 40
         : false;
-      return !nearTop && !overFinal && !overFooter;
+      return !nearTop && !overFinal && !overFooter && !overStory;
     };
 
     let lastY = window.scrollY;
