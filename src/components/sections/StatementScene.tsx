@@ -383,7 +383,7 @@ const StatementScene = () => {
         <p
           ref={leadRef}
           className={cn(
-            "text-body-l text-ink/85 text-col mx-auto mt-5",
+            "text-lead mx-auto mt-5",
             isRTL && "text-right md:text-center"
           )}
         >

@@ -24,7 +24,7 @@ const FAQSection = () => {
           <h2 ref={titleRef} className="text-display-xl text-ink">
             FAQ
           </h2>
-          <p className="text-body-s text-ink/55 mt-4 mb-6">{t.title[language]}</p>
+          <p className="text-lead mt-4 mb-6">{t.title[language]}</p>
           <SignatureMotif />
         </div>
 

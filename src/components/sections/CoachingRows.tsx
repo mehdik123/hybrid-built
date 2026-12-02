@@ -60,7 +60,6 @@ const CoachingRows = () => {
               <PillButton
                 href={IG_DM_URL}
                 label={landing.hero.cta[language]}
-                variant="glass"
                 target="_blank"
                 rel="noopener noreferrer"
               />

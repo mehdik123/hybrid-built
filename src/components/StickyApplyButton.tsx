@@ -5,6 +5,7 @@ import { IG_DM_URL } from "@/lib/constants";
 import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
 import { gsap, prefersReducedMotion, registerGsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
+import PillButton from "@/components/PillButton";
 
 /**
  * Mobile-only bottom bar: Apply (primary) + Products (secondary).
@@ -119,18 +120,15 @@ const StickyApplyButton = () => {
         )}
         style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}
       >
-        <a
+        <PillButton
           href={IG_DM_URL}
+          label={applyLabel}
+          magnetic={false}
+          className="flex-1 justify-center"
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-pill flex-1 justify-center !bg-crimson !border-crimson !text-paper !py-3"
           tabIndex={interactive ? 0 : -1}
-        >
-          <span className="btn-pill__label">
-            <span>{applyLabel}</span>
-            <span aria-hidden="true">{applyLabel}</span>
-          </span>
-        </a>
+        />
         <button
           type="button"
           onClick={() => scrollTo("#products", { duration: 1.2 })}

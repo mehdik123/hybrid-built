@@ -84,7 +84,7 @@ const Footer = () => {
 
       <div className="container-tight px-5 md:px-8 relative z-10">
         <div className={cn("flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12", isRTL && "md:flex-row-reverse")}>
-          <PillButton href={IG_DM_URL} label={language === "en" ? "Apply for coaching" : language === "fr" ? "Postuler au coaching" : "بدا معايا"} variant="ink" className="!bg-crimson !border-crimson !text-paper" target="_blank" rel="noopener noreferrer" />
+          <PillButton href={IG_DM_URL} label={language === "en" ? "Apply for coaching" : language === "fr" ? "Postuler au coaching" : "بدا معايا"} target="_blank" rel="noopener noreferrer" />
           <button
             type="button"
             onClick={() => scrollTo(0, { duration: 1.4 })}
@@ -100,7 +100,7 @@ const Footer = () => {
             {t.title1[language]}{" "}
             <span className="text-crimson-ui">{t.title2[language]}</span>
           </h3>
-          <p className="text-body-s text-paper/55 mb-8 max-w-md mx-auto">
+          <p className="text-lead mb-8 mx-auto">
             {language === "en"
               ? "Questions? DM me anytime."
               : language === "fr"

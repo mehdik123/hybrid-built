@@ -81,22 +81,20 @@ const QuizCard = ({ className, compact, helper }: QuizCardProps) => {
                 <PillButton
                   href={applyHref}
                   label={quizCopy.apply[language]}
-                  variant="glass"
-                  className="!py-3 !px-4 !text-[11px] justify-center"
+                  small
+                  className="justify-center"
                   target="_blank"
                   rel="noopener noreferrer"
                 />
-                <a
+                <PillButton
                   href={readyHref}
+                  label={quizCopy.messageReady[language]}
+                  variant="secondary"
+                  small
+                  className="justify-center"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-pill btn-pill--paper !py-3 !px-4 !text-[11px] justify-center"
-                >
-                  <span className="btn-pill__label">
-                    <span>{quizCopy.messageReady[language]}</span>
-                    <span>{quizCopy.messageReady[language]}</span>
-                  </span>
-                </a>
+                />
               </div>
             </div>
           ) : (
@@ -122,17 +120,14 @@ const QuizCard = ({ className, compact, helper }: QuizCardProps) => {
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
+              <PillButton
+                label={quizCopy.next[language]}
+                variant="secondary"
+                small
                 disabled={selected == null}
                 onClick={next}
-                className="btn-pill btn-pill--glass !py-3 !px-5 disabled:opacity-40"
-              >
-                <span className="btn-pill__label">
-                  <span>{quizCopy.next[language]}</span>
-                  <span>{quizCopy.next[language]}</span>
-                </span>
-              </button>
+                className="disabled:opacity-40"
+              />
             </>
           )}
         </div>

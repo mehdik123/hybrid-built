@@ -1,6 +1,7 @@
 import { isolateLatin } from "@/lib/bidi";
 import { useRef, type RefObject } from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
 import PillButton from "@/components/PillButton";
@@ -45,7 +46,7 @@ const EntryProductsSection = () => {
         >
           <p className="eyebrow text-crimson mb-3">{t.eyebrow[language]}</p>
           <h2 ref={titleRef} className="text-display-xl text-ink">{t.title[language]}</h2>
-          <p className="mt-3 text-body-l text-ink/60 max-w-lg">{t.lead[language]}</p>
+          <p className="text-lead mt-3">{t.lead[language]}</p>
         </div>
 
         <div
@@ -101,13 +102,13 @@ const EntryProductsSection = () => {
                 ) : null}
               </p>
               <div className="mt-auto pt-1">
-                <Link
-                  to="/hybrid-build"
-                  className="btn-pill btn-pill--ink !py-2.5 !px-4 !text-[11px] inline-flex"
-                >
-                  <span className="btn-pill__label">
+                <Link to="/hybrid-build" className="btn-secondary">
+                  <span className="btn__label">
                     <span>{blueprint.cta[language]}</span>
                     <span aria-hidden="true">{blueprint.cta[language]}</span>
+                  </span>
+                  <span className="btn__arrow" aria-hidden>
+                    <ArrowRight style={isRTL ? { transform: "scaleX(-1)" } : undefined} />
                   </span>
                 </Link>
               </div>
@@ -148,17 +149,13 @@ const EntryProductsSection = () => {
                 </span>
               </div>
               <div className="mt-auto pt-1">
-                <a
+                <PillButton
                   href={SPLIT_FINDER_URL}
+                  label={split.cta[language]}
+                  variant="secondary"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-pill btn-pill--ink !py-2.5 !px-4 !text-[11px] inline-flex"
-                >
-                  <span className="btn-pill__label">
-                    <span>{split.cta[language]}</span>
-                    <span aria-hidden="true">{split.cta[language]}</span>
-                  </span>
-                </a>
+                />
               </div>
             </div>
           </article>
@@ -174,7 +171,7 @@ const EntryProductsSection = () => {
                   ? "Des questions? DM moi"
                   : isolateLatin("أسئلة؟ صيفط ليا DM")
             }
-            variant="ink"
+            variant="secondary"
             target="_blank"
             rel="noopener noreferrer"
           />

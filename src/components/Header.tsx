@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { isolateLatin } from "@/lib/bidi";
 import { useLanguage } from "@/contexts/AppContext";
 import { ASSETS, BRAND_NAME, IG_DM_URL, IG_PROFILE_URL } from "@/lib/constants";
@@ -256,22 +257,19 @@ const Header = ({ variant }: HeaderProps) => {
                 <PillButton
                   href={IG_DM_URL}
                   label={applyLabel}
-                  variant={onPaper ? "ink" : "glass"}
-                  className="!py-2.5 !px-4 !text-[11px] hidden sm:inline-flex"
+                  small
+                  className="hidden sm:inline-flex"
                   target="_blank"
                   rel="noopener noreferrer"
                 />
               ) : (
-                <Link
-                  to="/"
-                  className={cn(
-                    "btn-pill !py-2.5 !px-4 !text-[11px] hidden sm:inline-flex",
-                    onPaper ? "btn-pill--ink" : "btn-pill--glass"
-                  )}
-                >
-                  <span className="btn-pill__label">
+                <Link to="/" className="btn-primary btn--sm hidden sm:inline-flex">
+                  <span className="btn__label">
                     <span>{applyLabel}</span>
-                    <span>{applyLabel}</span>
+                    <span aria-hidden="true">{applyLabel}</span>
+                  </span>
+                  <span className="btn__arrow" aria-hidden>
+                    <ArrowRight style={isRTL ? { transform: "scaleX(-1)" } : undefined} />
                   </span>
                 </Link>
               )}
@@ -355,7 +353,6 @@ const Header = ({ variant }: HeaderProps) => {
                 <PillButton
                   href={IG_DM_URL}
                   label={applyLabel}
-                  variant="glass"
                   onClick={() => setIsMenuOpen(false)}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -366,11 +363,14 @@ const Header = ({ variant }: HeaderProps) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setIsMenuOpen(false)}
-                  className="btn-pill btn-pill--glass"
+                  className="btn-secondary"
                 >
-                  <span className="btn-pill__label">
+                  <span className="btn__label">
                     <span>Instagram</span>
-                    <span>Instagram</span>
+                    <span aria-hidden="true">Instagram</span>
+                  </span>
+                  <span className="btn__arrow" aria-hidden>
+                    <ArrowRight style={isRTL ? { transform: "scaleX(-1)" } : undefined} />
                   </span>
                 </a>
               )}

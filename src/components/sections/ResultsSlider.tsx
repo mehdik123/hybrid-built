@@ -587,7 +587,7 @@ const PhotoSlot = ({
             className="absolute inset-0 h-full w-full object-cover object-top"
             style={{ opacity: visible ? 1 : 0 }}
             loading="eager"
-            fetchPriority={priority ? "high" : "auto"}
+            {...({ fetchpriority: priority ? "high" : "auto" } as Record<string, string>)}
             decoding="async"
             draggable={false}
             onLoad={() => setVisible(true)}

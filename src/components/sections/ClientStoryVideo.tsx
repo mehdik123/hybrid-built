@@ -244,7 +244,7 @@ const ClientStoryVideo = () => {
     <>
       <p className="eyebrow text-crimson-ui mb-3 md:mb-4">{t.tag[language]}</p>
       <h2 className={cn("text-paper", isMobile ? "text-display-l" : "text-display-xl")}>{t.title[language]}</h2>
-      {!isMobile ? <p className="mt-5 text-body-l text-paper/75 max-w-md">{t.line[language]}</p> : null}
+      {!isMobile ? <p className="text-lead mt-5">{t.line[language]}</p> : null}
     </>
   );
 
