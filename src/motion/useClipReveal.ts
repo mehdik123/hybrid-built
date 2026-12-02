@@ -15,7 +15,7 @@ export const useClipReveal = (
 ) => {
   const {
     radius = 16,
-    duration = 1.3,
+    duration = 0.9,
     ease = "expo.out",
     inner = "img, video, [data-clip-inner]",
   } = opts;
@@ -65,13 +65,14 @@ export const useClipReveal = (
         willChange: "clip-path",
       });
       if (media) gsap.set(media, { scale: 1.25, transformOrigin: "center center" });
+      // Opens while the block is still below the fold, so media is never blank on screen
       io = new IntersectionObserver(
         ([entry]) => {
           if (!entry.isIntersecting) return;
           play();
           io?.disconnect();
         },
-        { rootMargin: "0px 0px -12% 0px", threshold: 0 }
+        { rootMargin: "0px 0px 25% 0px", threshold: 0 }
       );
       io.observe(el);
     }
