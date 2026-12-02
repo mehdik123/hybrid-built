@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef } from "react";
+﻿import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
 import { quizCopy } from "@/content/quiz";
@@ -35,7 +35,9 @@ const HeroSection = () => {
   const { language, isRTL } = useLanguage();
   const t = landing.hero;
   const rootRef = useRef<HTMLElement>(null);
-  const bandRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const visualRef = useRef<HTMLDivElement>(null);
+  const enteredRef = useRef(false);
   const eyebrowRef = useRef<HTMLParagraphElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
   const subRef = useRef<HTMLParagraphElement>(null);
@@ -100,34 +102,47 @@ const HeroSection = () => {
     };
   }, []);
 
-  // Entrance + scroll-out. Transform and opacity only.
-  useEffect(() => {
+  // Entrance (first mount only) and scroll-out. Transform and opacity only.
+  // A language switch rebuilds the scroll timeline but never replays the entrance or re-hides text:
+  // the wordmark never changes text, so its letters are left as they are.
+  useLayoutEffect(() => {
     registerGsap();
     const root = rootRef.current;
-    const band = bandRef.current;
+    const text = textRef.current;
+    const visual = visualRef.current;
     const frame = frameRef.current;
     const frameIn = frameInRef.current;
     const word = wordRef.current;
     const wordInner = wordInnerRef.current;
-    if (!root || !band || !frame || !frameIn || !word || !wordInner || prefersReducedMotion()) return;
+    if (!root || !text || !visual || !frame || !frameIn || !word || !wordInner || prefersReducedMotion()) return;
 
     const ctx = gsap.context(() => {
-      // Entrance
-      gsap.fromTo(
-        frame,
-        { scale: 0.96, opacity: 0 },
-        { scale: 1, opacity: 1, duration: 1.1, ease: "expo.out", clearProps: "transform" }
-      );
-      gsap.from(eyebrowRef.current, { y: 20, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.25 });
-      gsap.from(subRef.current, { y: 20, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.25 });
-      gsap.from(ctaRef.current, { y: 20, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.35 });
+      if (!enteredRef.current) {
+        enteredRef.current = true;
+        gsap.fromTo(
+          frame,
+          { scale: 0.96, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 1.1, ease: "expo.out", clearProps: "transform,opacity" }
+        );
+        gsap.from(eyebrowRef.current, { y: 20, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.25 });
+        gsap.from(subRef.current, { y: 20, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.25 });
+        gsap.from(ctaRef.current, { y: 20, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.35 });
 
-      const split = SplitText.create(wordInner, { type: "chars", mask: "chars" });
-      gsap.fromTo(
-        split.chars,
-        { yPercent: 100 },
-        { yPercent: 0, duration: 1, ease: "power4.out", stagger: 0.03, delay: 0.5 }
-      );
+        const split = SplitText.create(wordInner, { type: "chars", mask: "chars" });
+        gsap.fromTo(
+          split.chars,
+          { yPercent: 100 },
+          {
+            yPercent: 0,
+            duration: 1,
+            ease: "power4.out",
+            stagger: 0.03,
+            delay: 0.5,
+            // leave the wordmark as one plain text node afterwards
+            onComplete: () => split.revert(),
+          }
+        );
+      }
 
       // Scroll-out (no pin)
       const sign = isRTL ? -1 : 1;
@@ -140,71 +155,68 @@ const HeroSection = () => {
           scrub: 0.6,
         },
       });
-      tl.to(band, { yPercent: -30, opacity: 0.2 }, 0)
-        .to(frameIn, { scale: 1.06 }, 0)
+      tl.to(text, { yPercent: -20, opacity: 0.3 }, 0)
+        .to(visual, { yPercent: -8 }, 0)
+        .to(frameIn, { scale: 1.04 }, 0)
         .to(wordInner, { xPercent: -8 * sign }, 0);
-
-      return () => split.revert();
     }, root);
 
     return () => ctx.revert();
-  }, [isRTL]);
+  }, [isRTL, language]);
 
   const [lineA, lineB] = splitHeadline(t.headline[language]);
   const accent = t.accent[language];
 
   return (
     <section ref={rootRef} data-nav-theme="dark" className="hx" aria-label={t.label[language]}>
-      <div ref={bandRef} className="hx-band">
-        <div className="hx-grid">
-          <div className="hx-title">
-            <p ref={eyebrowRef} className="eyebrow hx-eyebrow">
-              {t.eyebrow[language]}
-            </p>
-            <h1 ref={headlineRef} className="hx-h1">
-              <span className="hx-line">{withAccent(lineA, accent)}</span>
-              {lineB ? <span className="hx-line">{withAccent(lineB, accent)}</span> : null}
-            </h1>
+      <div className="hx-main">
+      <div className="hx-grid">
+        <div ref={textRef} className="hx-text">
+          <p ref={eyebrowRef} className="eyebrow hx-eyebrow">
+            {t.eyebrow[language]}
+          </p>
+          <h1 key={language} ref={headlineRef} className="hx-h1">
+            <span className="hx-line">{withAccent(lineA, accent)}</span>
+            {lineB ? <span className="hx-line">{withAccent(lineB, accent)}</span> : null}
+          </h1>
+          <p ref={subRef} className="hx-sub text-lead">
+            {t.subhead[language]}
+          </p>
+          <div ref={ctaRef}>
+            <PillButton
+              href={IG_DM_URL}
+              label={quizCopy.apply[language]}
+              className="hx-cta"
+              target="_blank"
+              rel="noopener noreferrer"
+            />
           </div>
-          <div className="hx-side">
-            <p ref={subRef} className="hx-sub text-lead">
-              {t.subhead[language]}
-            </p>
-            <div ref={ctaRef}>
-              <PillButton
-                href={IG_DM_URL}
-                label={quizCopy.apply[language]}
-                className="hx-cta"
-                target="_blank"
-                rel="noopener noreferrer"
+        </div>
+
+        <div ref={visualRef} className="hx-visual">
+          <div ref={frameRef} className="hx-frame">
+            <div ref={frameInRef} className="hx-frame-in">
+              <SmartImage src={heroPosterSrc} alt="" width={1080} height={1920} priority className="hx-media" />
+              <LazyVideo
+                ref={videoRef}
+                className="hx-media"
+                src={heroVideoSrc}
+                poster={heroPosterSrc}
+                muted
+                loop
+                playsInline
+                eager
               />
             </div>
           </div>
         </div>
       </div>
 
-      <div className="hx-stage">
-        <div ref={frameRef} className="hx-frame">
-          <div ref={frameInRef} className="hx-frame-in">
-            <SmartImage src={heroPosterSrc} alt="" width={1080} height={1920} priority className="hx-media" />
-            <LazyVideo
-              ref={videoRef}
-              className="hx-media"
-              src={heroVideoSrc}
-              poster={heroPosterSrc}
-              muted
-              loop
-              playsInline
-              eager
-            />
-          </div>
-        </div>
-
-        <div ref={wordRef} className="hx-wm" aria-hidden="true">
-          <span ref={wordInnerRef} className="hx-wm-text">
-            UNBREAKABLES
-          </span>
-        </div>
+      <div ref={wordRef} className="hx-wm" aria-hidden="true">
+        <span ref={wordInnerRef} key={language} className="hx-wm-text">
+          UNBREAKABLES
+        </span>
+      </div>
       </div>
     </section>
   );

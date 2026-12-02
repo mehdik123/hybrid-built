@@ -13,13 +13,12 @@ const LANGS = (process.argv[4] || "en,fr,ar").split(",");
 fs.mkdirSync(OUT, { recursive: true });
 
 const VIEWPORTS = [
-  [1920, 1080, false],
-  [1707, 791, false],
+  [1707, 721, false],
   [1440, 900, false],
   [1366, 633, false],
   [1024, 768, false],
-  [360, 640, true],
   [390, 844, true],
+  [360, 640, true],
   [430, 932, true],
 ];
 
@@ -79,6 +78,10 @@ for (const lang of LANGS) {
         subLines,
         ctaW: boxes.cta ? Math.round(boxes.cta.w) : 0,
         frameH: frame ? Math.round(frame.h) : 0,
+        frameW: frame ? Math.round(frame.w) : 0,
+        ratio: frame ? +(frame.w / frame.h).toFixed(3) : 0,
+        frameInView: frame ? frame.t >= 0 && frame.b <= innerHeight + 140 : null,
+        textVsFrame: boxes.h1 && frame ? (boxes.h1.r > frame.l + 1 && boxes.h1.l < frame.r - 1 && boxes.h1.b > frame.t && boxes.h1.t < frame.b ? "OVERLAP" : "ok") : null,
         frameBottom: frame ? Math.round(frame.b) : 0,
         wmMidOffset: wm && frame ? Math.round(wmMid - frame.b) : null,
         wmFits: wm ? wm.l >= -1 && wm.r <= innerWidth + 1 : null,
