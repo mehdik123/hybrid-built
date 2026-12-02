@@ -1,4 +1,5 @@
 import { useLanguage } from "@/contexts/AppContext";
+import { translations } from "@/lib/translations";
 import type { Language } from "@/lib/translations";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +35,7 @@ const LanguageToggle = ({
         isRTL && "flex-row-reverse"
       )}
       role="group"
-      aria-label="Language"
+      aria-label={translations.ui.languageLabel[language]}
     >
       {LANGUAGES.map((lang) => {
         const active = language === lang.code;

@@ -89,9 +89,9 @@ const Footer = () => {
             type="button"
             onClick={() => scrollTo(0, { duration: 1.4 })}
             className="h-14 w-14 rounded-full border border-paper/40 text-paper font-label text-[10px] uppercase tracking-wider self-start md:self-auto transition-colors hover:bg-paper hover:text-ink"
-            aria-label="Back to top"
+            aria-label={translations.ui.backToTop[language]}
           >
-            Top
+            {translations.ui.top[language]}
           </button>
         </div>
 

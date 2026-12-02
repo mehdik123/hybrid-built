@@ -103,7 +103,7 @@ const PaidProductInfoModal = ({ children }: PaidProductInfoModalProps) => {
                                 {/* Bank */}
                                 <div className={`flex items-center gap-3 bg-background/50 p-3 rounded-lg border border-background/5 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
-                                        <span className="text-blue-400 font-bold text-xs">BANK</span>
+                                        <span className="text-blue-400 font-bold text-xs">{translations.ui.payBank[language]}</span>
                                     </div>
                                     <div className={`flex-1 ${isRTL ? 'text-right' : ''}`}>
                                         <p className="text-sm font-medium text-foreground">{t.methods.bank[language]}</p>
@@ -113,7 +113,7 @@ const PaidProductInfoModal = ({ children }: PaidProductInfoModalProps) => {
                                 {/* Cash Agencies */}
                                 <div className={`flex items-center gap-3 bg-background/50 p-3 rounded-lg border border-background/5 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     <div className="w-10 h-10 rounded-full bg-yellow-500/10 flex items-center justify-center border border-yellow-500/20">
-                                        <span className="text-yellow-400 font-bold text-xs">CASH</span>
+                                        <span className="text-yellow-400 font-bold text-xs">{translations.ui.payCash[language]}</span>
                                     </div>
                                     <div className={`flex-1 ${isRTL ? 'text-right' : ''}`}>
                                         <p className="text-sm font-medium text-foreground">{t.methods.cash[language]}</p>
@@ -123,7 +123,7 @@ const PaidProductInfoModal = ({ children }: PaidProductInfoModalProps) => {
                                 {/* International */}
                                 <div className={`flex items-center gap-3 bg-background/50 p-3 rounded-lg border border-background/5 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center border border-green-500/20">
-                                        <span className="text-green-400 font-bold text-xs">INTL</span>
+                                        <span className="text-green-400 font-bold text-xs">{translations.ui.payIntl[language]}</span>
                                     </div>
                                     <div className={`flex-1 ${isRTL ? 'text-right' : ''}`}>
                                         <p className="text-sm font-medium text-foreground">{t.methods.intl[language]}</p>

@@ -45,9 +45,11 @@ function calc1RM(exercise: string, weight: string, bodyweight: string): number |
   return Math.round(w * (1 + 10 / 30));
 }
 
-const PlateBar = ({ plates }: { plates: number[] }) => (
+const PlateBar = ({ plates }: { plates: number[] }) => {
+  const { language } = useLanguage();
+  return (
   <div className="flex items-center justify-center gap-0.5 py-4 overflow-x-auto">
-    <div className="w-3 h-16 bg-zinc-400 rounded-sm shrink-0" title="Bar sleeve" />
+    <div className="w-3 h-16 bg-zinc-400 rounded-sm shrink-0" title={translations.ui.barSleeve[language]} />
     {plates.map((p, i) => (
       <div
         key={`${p}-${i}`}
@@ -58,7 +60,7 @@ const PlateBar = ({ plates }: { plates: number[] }) => (
         {p}
       </div>
     ))}
-    <div className="w-8 h-3 bg-zinc-500 rounded-sm shrink-0 mx-1" title="Bar" />
+    <div className="w-8 h-3 bg-zinc-500 rounded-sm shrink-0 mx-1" title={translations.ui.bar[language]} />
     {[...plates].reverse().map((p, i) => (
       <div
         key={`r-${p}-${i}`}
@@ -70,7 +72,8 @@ const PlateBar = ({ plates }: { plates: number[] }) => (
     ))}
     <div className="w-3 h-16 bg-zinc-400 rounded-sm shrink-0" />
   </div>
-);
+  );
+};
 
 const OneRepMaxCalculator = () => {
   const { language } = useLanguage();
@@ -171,7 +174,7 @@ const OneRepMaxCalculator = () => {
           {!isWeightedExercise && plates.length > 0 && (
             <div>
               <p className="font-editorial text-[10px] uppercase tracking-widest text-muted-foreground mb-2 text-center">
-                Plates per side
+                {translations.ui.platesPerSide[language]}
               </p>
               <PlateBar plates={plates} />
             </div>

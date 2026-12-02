@@ -45,7 +45,7 @@ const EntryProductsSection = () => {
           className={cn("max-w-4xl mb-8 md:mb-10", isRTL && "mr-0 ml-auto text-right")}
         >
           <p className="eyebrow text-ink/60 mb-3">{t.eyebrow[language]}</p>
-          <h2 ref={titleRef} className="text-display-xl text-ink">{t.title[language]}</h2>
+          <h2 key={language} ref={titleRef} className="text-display-xl text-ink">{t.title[language]}</h2>
           <p className="text-lead mt-3">{t.lead[language]}</p>
         </div>
 
@@ -87,7 +87,7 @@ const EntryProductsSection = () => {
                   {langChip}
                 </span>
                 <span className="font-label text-[10px] uppercase tracking-[0.12em] text-ink/80 border border-ink/20 px-2.5 py-1 rounded-pill">
-                  3 / 4 / 5 days
+                  {blueprint.duration[language]}
                 </span>
               </div>
               <p className="font-display text-xl md:text-2xl text-ink flex flex-wrap items-baseline gap-x-2 gap-y-1">

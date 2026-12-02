@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 const SCREENS = [
   { src: ASSETS.appHome, label: { en: "Home", ar: "الرئيسية", fr: "Accueil" } },
-  { src: ASSETS.appTrain, label: { en: "Train", ar: "تدريب", fr: "Train" } },
+  { src: ASSETS.appTrain, label: { en: "Train", ar: "تدريب", fr: "Entraînement" } },
   { src: ASSETS.appWarmup, label: { en: "Warm-up", ar: "إحماء", fr: "Échauffement" } },
   { src: ASSETS.appCardio, label: { en: "Cardio", ar: "كارديو", fr: "Cardio" } },
   { src: ASSETS.appNutrition, label: { en: "Nutrition", ar: "تغذية", fr: "Nutrition" } },
@@ -190,7 +190,7 @@ const AppPhonesSection = () => {
           {/* Text column */}
           <div className={cn("max-w-[490px]", isRTL && "text-right lg:mr-0 lg:ml-auto")}>
             <p className="eyebrow text-paper/70 mb-4">{copy.eyebrow[lang]}</p>
-            <h2 ref={titleRef} className="text-display-xl text-paper">
+            <h2 key={language} ref={titleRef} className="text-display-xl text-paper">
               {copy.title[lang]}
             </h2>
             <p

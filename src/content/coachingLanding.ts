@@ -13,7 +13,7 @@ const rawLanding = {
     } as Localized,
     eyebrow: {
       en: "1-ON-1 ONLINE COACHING",
-      ar: "ONLINE COACHING 1-ON-1",
+      ar: "كوتشينغ فردي أونلاين", // TO CONFIRM BY MEHDI (placeholder, replaces the all-Latin "ONLINE COACHING 1-ON-1")
       fr: "COACHING EN LIGNE 1-ON-1",
     } as Localized,
     /** Tail of the headline set in crimson (matched case-insensitively). */

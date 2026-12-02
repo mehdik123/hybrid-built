@@ -7,6 +7,7 @@ import LanguageSelectorModal from "@/components/LanguageSelectorModal";
 import ScrollProgress from "@/components/ScrollProgress";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
+import { translations } from "@/lib/translations";
 import {
   ASSETS,
   GUMROAD_HYBRID_CHECKOUT_URL,
@@ -154,7 +155,7 @@ const HybridBuild = () => {
                 <figure className="overflow-hidden border border-white/10 bg-[#0a0a0a]">
                   <img
                     src={ASSETS.hybridCoverDarija}
-                    alt="Hybrid Build cover · Arabic"
+                    alt={translations.ui.coverAr[language]}
                     className="block w-full h-auto object-contain object-top"
                     fetchPriority="high"
                   />
@@ -165,7 +166,7 @@ const HybridBuild = () => {
                 <figure className="overflow-hidden border border-white/10 bg-[#0a0a0a]">
                   <img
                     src={ASSETS.hybridCoverEn}
-                    alt="Hybrid Build cover · English"
+                    alt={translations.ui.coverEn[language]}
                     className="block w-full h-auto object-contain object-top"
                     fetchPriority="high"
                   />

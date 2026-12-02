@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { translations } from "@/lib/translations";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { isolateLatin } from "@/lib/bidi";
@@ -216,7 +217,7 @@ const Header = ({ variant }: HeaderProps) => {
                 "hidden md:flex items-center gap-6 lg:gap-8 absolute left-1/2 -translate-x-1/2",
                 isRTL && "flex-row-reverse"
               )}
-              aria-label="Primary"
+              aria-label={translations.ui.primaryNav[language]}
             >
               {navLinks.map((link, i) => {
                 const label = link.label;

@@ -353,6 +353,27 @@ const rawTranslations = {
     products: { en: "Products", ar: "المنتجات", fr: "Produits" },
   },
 
+  /** Short UI labels that used to be written directly in JSX. */
+  ui: {
+    top: { en: "Top", ar: "للأعلى", fr: "Haut" },
+    // TO CONFIRM BY MEHDI: Arabic and French wording of the labels below is a placeholder
+    backToTop: { en: "Back to top", ar: "رجع للأعلى", fr: "Retour en haut" },
+    previous: { en: "Previous", ar: "السابق", fr: "Précédent" },
+    next: { en: "Next", ar: "التالي", fr: "Suivant" },
+    languageLabel: { en: "Language", ar: "اللغة", fr: "Langue" },
+    primaryNav: { en: "Primary", ar: "التنقل الرئيسي", fr: "Navigation principale" },
+    // "الأسئلة" is the wording Mehdi already uses for FAQ in the header menu
+    faqHeading: { en: "FAQ", ar: "الأسئلة", fr: "FAQ" },
+    coverAr: { en: "Hybrid Build cover, Arabic", ar: "غلاف Hybrid Build بالعربية", fr: "Couverture Hybrid Build, arabe" },
+    coverEn: { en: "Hybrid Build cover, English", ar: "غلاف Hybrid Build بالإنجليزية", fr: "Couverture Hybrid Build, anglais" },
+    payBank: { en: "BANK", ar: "بنك", fr: "BANQUE" },
+    payCash: { en: "CASH", ar: "كاش", fr: "ESPÈCES" },
+    payIntl: { en: "INTL", ar: "دولي", fr: "INTL" },
+    platesPerSide: { en: "Plates per side", ar: "الأقراص فكل جنب", fr: "Disques par côté" },
+    barSleeve: { en: "Bar sleeve", ar: "طرف البار", fr: "Manchon de barre" },
+    bar: { en: "Bar", ar: "البار", fr: "Barre" },
+  },
+
   modal: {
     title: { en: "GET THE FREE TOOL", ar: "خود الأداة فابور", fr: "OUTIL GRATUIT" },
     subtitle: { en: "Drop your email. Get the Split Finder.", ar: "دخل الإيميل. جيب الـ Split Finder.", fr: "Laisse ton email. Reçois le Split Finder." },
