@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, Volume2 } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
 import { ASSETS } from "@/lib/constants";
@@ -13,26 +13,17 @@ import { PRELOAD_DONE_EVENT, imagesPreloaded } from "@/lib/preload";
 
 const VIDEO_SRC = ASSETS.testimonialVideo;
 const BACKDROP_SRC = "/testimonial-backdrop.webp";
-const SOUND_KEY = "hb-testimonial-sound";
-
 /** Fractions of the pinned scroll distance. */
 const GROW_END = 0.35;
 const SHRINK_START = 0.85;
+/** Height of the mobile bottom bar (StickyApplyButton); the controls sit above it. */
+const MOBILE_BAR_PX = 88;
 
 const copy = {
-  sound: { en: "Tap for sound", fr: "Activer le son", ar: "شغّل الصوت" },
   play: { en: "Play", fr: "Lecture", ar: "تشغيل" },
   pause: { en: "Pause", fr: "Pause", ar: "إيقاف" },
   watch: { en: "Play the client story", fr: "Lire l’histoire client", ar: "شوف رأيهم" },
 } as const;
-
-const soundRemembered = () => {
-  try {
-    return sessionStorage.getItem(SOUND_KEY) === "1";
-  } catch {
-    return false;
-  }
-};
 
 const ClientStoryVideo = () => {
   const { language, isRTL } = useLanguage();
@@ -51,7 +42,6 @@ const ClientStoryVideo = () => {
   const stRef = useRef<ScrollTrigger | null>(null);
   const fullRef = useRef(false);
   const [playing, setPlaying] = useState(false);
-  const [soundOn, setSoundOn] = useState(soundRemembered);
 
   // The element starts with preload="none" and asks for metadata once images are preloaded. The full ~28MB download
   // starts a few screens before the stage, so it is ready by the time the user gets here.
@@ -111,17 +101,18 @@ const ClientStoryVideo = () => {
     };
   }, [reduced, isMobile]);
 
+  // Plays with sound straight away. Browsers only block sound when the visitor has not
+  // interacted with the page yet; in that case the video falls back to muted playback.
   const startPlayback = async () => {
     const video = videoRef.current;
     if (!video) return;
     claimExclusiveMedia("testimonial");
     video.playsInline = true;
-    video.muted = !soundRemembered();
+    video.muted = false;
     try {
       await video.play();
     } catch {
       video.muted = true;
-      setSoundOn(false);
       await video.play().catch(() => undefined);
     }
   };
@@ -222,21 +213,6 @@ const ClientStoryVideo = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduced, isMobile, isRTL]);
-
-  const enableSound = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    try {
-      sessionStorage.setItem(SOUND_KEY, "1");
-    } catch {
-      /* ignore */
-    }
-    setSoundOn(true);
-    claimExclusiveMedia("testimonial");
-    video.muted = false;
-    video.currentTime = 0;
-    void video.play().catch(() => undefined);
-  };
 
   const togglePlay = () => {
     const video = videoRef.current;
@@ -358,7 +334,11 @@ const ClientStoryVideo = () => {
         >
           <div
             className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 px-4"
-            style={{ paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}
+            style={{
+              paddingBottom: isMobile
+                ? `calc(${20 + MOBILE_BAR_PX}px + env(safe-area-inset-bottom))`
+                : "calc(20px + env(safe-area-inset-bottom))",
+            }}
             dir="ltr"
           >
             <button
@@ -369,18 +349,11 @@ const ClientStoryVideo = () => {
             >
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
             </button>
-            {!soundOn ? (
-              <button
-                type="button"
-                onClick={enableSound}
-                className="pointer-events-auto h-11 rounded-full bg-ink/70 px-5 text-paper flex items-center gap-2 font-label text-[12px] uppercase tracking-[0.12em]"
-              >
-                <Volume2 className="h-4 w-4" aria-hidden />
-                {copy.sound[language]}
-              </button>
-            ) : null}
           </div>
-          <div className="absolute inset-x-0 bottom-0 h-[2px] bg-paper/20">
+          <div
+            className="absolute inset-x-0 h-[2px] bg-paper/20"
+            style={{ bottom: isMobile ? MOBILE_BAR_PX : 0 }}
+          >
             <div ref={barRef} className="h-full w-full origin-left bg-paper" style={{ transform: "scaleX(0)" }} />
           </div>
         </div>
