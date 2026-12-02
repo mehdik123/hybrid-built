@@ -16,11 +16,9 @@ import { ASSETS } from "@/lib/constants";
 import { isolateLatin } from "@/lib/bidi";
 import { cn } from "@/lib/utils";
 
-/** All 16 client after photos (incl. pair 11 — confirmed client). */
-const DESKTOP_TILES = [
-  16, 1, 7, 9, 12, 15, 2, 6, 4, 8, 14, 3, 5, 10, 13, 11,
-] as const;
-const MOBILE_TILES = [16, 1, 7, 9, 12, 15, 2, 6, 8] as const;
+/** 15 client after photos. Pair 1 is the same client as pair 16, so it is not shown twice. */
+const DESKTOP_TILES = [16, 7, 9, 12, 15, 2, 6, 4, 8, 14, 3, 5, 10, 13, 11] as const;
+const MOBILE_TILES = [16, 7, 9, 12, 15, 2, 6, 8, 4] as const;
 
 const copy = {
   title: {
@@ -84,8 +82,11 @@ const StatementScene = () => {
 
   const indices = mobile ? MOBILE_TILES : DESKTOP_TILES;
   const tileMax = mobile ? 120 : 220;
-  const colCount = mobile ? 3 : 4;
-  const rowCount = mobile ? 3 : 4;
+  const colCount = mobile ? 3 : 5;
+  const rowCount = 3;
+  /** Tiles are rendered once at this size; the grid size is a scale on top. */
+  const deckW = mobile ? 120 : 220;
+  const deckH = mobile ? 165 : 300;
 
   const setLineFontSize = (portraitW: number) => {
     const wrap = lineWrapRef.current;
@@ -169,203 +170,163 @@ const StatementScene = () => {
       };
     }
 
+    const wraps = gsap.utils.toArray<HTMLElement>(grid.querySelectorAll("[data-tile-wrap]"));
     const tiles = gsap.utils.toArray<HTMLElement>(grid.querySelectorAll("[data-tile]"));
     if (!tiles.length) return;
 
-    const isMob = isMobileViewport();
-    const deckW = isMob ? 120 : 220;
-    const deckH = isMob ? 165 : 300;
-    const gap = 16;
-    const headerHeight = 72;
+    const HEADER = 72;
+    const gap = mobile ? 12 : 16;
+    const side = 16;
     const rand = mulberry32(20260301);
-
-    const layoutGrid = () => {
-      // Use getBoundingClientRect so scrollbar width doesn't skew centering
-      const stageW = stage.getBoundingClientRect().width;
-      const stageH = stage.getBoundingClientRect().height;
-      const sidePad = 16;
-      const availableW = Math.max(0, stageW - sidePad * 2);
-      const availableH = stageH - headerHeight - 64;
-      const cellH = Math.min(
-        (availableH - gap * (rowCount - 1)) / rowCount,
-        tileMax * 1.4
-      );
-      const cellFromH = cellH / 1.4;
-      const cellFromW = (availableW - gap * (colCount - 1)) / colCount;
-      const cellW = Math.min(tileMax, cellFromH, cellFromW);
-      const totalW = colCount * cellW + (colCount - 1) * gap;
-      const totalH = rowCount * cellH + (rowCount - 1) * gap;
-      const originX = (stageW - totalW) / 2;
-      const minTop = headerHeight + 32;
-      const originY = Math.max(minTop, (stageH - totalH) / 2);
-
-      return tiles.map((el, i) => {
-        const col = i % colCount;
-        const row = Math.floor(i / colCount);
-        const tall = i % 2 === 0;
-        const h = Math.min(cellH, cellW * (tall ? 1.4 : 1.25));
-        const x = originX + col * (cellW + gap);
-        const y = originY + row * (cellH + gap) + (cellH - h) / 2;
-        el.style.width = `${cellW}px`;
-        el.style.height = `${h}px`;
-        el.style.maxWidth = `${tileMax}px`;
-        return { x, y, w: cellW, h };
-      });
-    };
-
-    const slots = layoutGrid();
+    // Shuffle offsets as fractions of the stage so they stay valid after a resize.
     const shuffle = tiles.map(() => ({
-      x: (rand() * 24 - 12) * (window.innerWidth / 100),
-      y: (rand() * 24 - 12) * (window.innerWidth / 100),
+      fx: (rand() * 24 - 12) / 100,
+      fy: (rand() * 24 - 12) / 100,
       rotation: rand() * 28 - 14,
       scale: 0.85 + rand() * 0.25,
-      z: Math.floor(rand() * 20) + 2,
     }));
     const gatherRot = tiles.map(() => rand() * 12 - 6);
-    const cx = stage.clientWidth / 2 - deckW / 2;
-    const cy = stage.clientHeight / 2 - deckH / 2;
 
-    tiles.forEach((el, i) => {
-      gsap.set(el, {
-        x: slots[i].x,
-        y: slots[i].y + 40,
-        opacity: 0,
-        rotation: 0,
-        scale: 1,
-        zIndex: 2,
-      });
-    });
-
-    gsap.set(portrait, {
-      opacity: 0,
-      scale: deckW / (isMob ? window.innerWidth * 0.86 : Math.min(560, window.innerWidth * 0.55)),
-      left: "50%",
-      top: "50%",
-      xPercent: -50,
-      yPercent: -50,
-      width: isMob ? "86vw" : "min(55vw, 560px)",
-      height: isMob ? "auto" : "min(70vh, 720px)",
-      aspectRatio: isMob ? "4 / 5" : "auto",
-      zIndex: 25,
-    });
-    gsap.set(lineA, { opacity: 0, yPercent: 0 });
-    gsap.set(lineB, { opacity: 0, yPercent: 100 });
-
-    const updateFont = () => setLineFontSize(portrait.clientWidth || 400);
-    updateFont();
-
-    const enter = gsap.to(tiles, {
-      y: (i) => slots[i].y,
-      opacity: 1,
-      duration: 0.7,
-      stagger: { each: 0.04, from: "random" },
-      ease: "power3.out",
-      scrollTrigger: { trigger: stage, start: "top 80%", once: true },
-    });
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: stage,
-        pin: true,
-        start: "top top",
-        end: isMob ? "+=120%" : "+=180%",
-        scrub: 1,
-        anticipatePin: 1,
-        invalidateOnRefresh: true,
-        refreshPriority: 1,
-      },
-    });
-
-    // 0–0.12 hold
-    tl.to({}, { duration: 0.12 });
-
-    // 0.12–0.42 shuffle
-    tl.to(
-      tiles,
-      {
-        x: (i) => slots[i].x + shuffle[i].x,
-        y: (i) => slots[i].y + shuffle[i].y,
-        rotation: (i) => shuffle[i].rotation,
-        scale: (i) => shuffle[i].scale,
-        zIndex: (i) => shuffle[i].z,
-        duration: 0.3,
-        ease: "power2.inOut",
-        stagger: { each: 0.01, from: "random" },
-      },
-      0.12
-    );
-
-    // 0.42–0.6 gather
-    tl.to(
-      tiles,
-      {
-        x: cx,
-        y: cy,
-        width: deckW,
-        height: deckH,
-        rotation: (i) => gatherRot[i],
-        scale: 1,
-        zIndex: (i) => 10 + i,
-        duration: 0.18,
-        ease: "power2.inOut",
-        stagger: { each: 0.01, from: "edges" },
-      },
-      0.42
-    );
-
-    // 0.56–0.78 tiles fade, photo grows
-    tl.to(
-      tiles,
-      {
-        opacity: 0,
-        scale: 0.9,
-        duration: 0.22,
-        stagger: { each: 0.012, from: "edges" },
-        ease: "power2.in",
-      },
-      0.56
-    );
-    tl.to(
-      portrait,
-      {
-        opacity: 1,
-        scale: 1,
-        duration: 0.22,
-        ease: "power2.out",
-        onUpdate: updateFont,
-      },
-      0.56
-    );
-
-    // 0.78–0.84 lineA fades in
-    tl.to(lineA, { opacity: 1, duration: 0.06, ease: "power1.out" }, 0.78);
-
-    // 0.88–0.96 swap to lineB
-    tl.to(lineA, { yPercent: -100, opacity: 0, duration: 0.08, ease: "power2.inOut" }, 0.88);
-    tl.to(lineB, { yPercent: 0, opacity: 1, duration: 0.08, ease: "power2.inOut" }, 0.88);
-
-    // 0.96–1 hold
-    tl.to({}, { duration: 0.04 });
-
-    const onResize = () => {
-      const slotsNow = layoutGrid();
-      tiles.forEach((el, i) => {
-        gsap.set(el, { x: slotsNow[i].x, y: slotsNow[i].y });
-      });
-      updateFont();
+    type Layout = {
+      slots: { x: number; y: number }[];
+      s: number;
+      cx: number;
+      cy: number;
+      stageW: number;
+      pScale: number;
     };
-    window.addEventListener("resize", onResize);
-    void document.fonts?.ready.then(onResize);
+    let L: Layout = { slots: [], s: 1, cx: 0, cy: 0, stageW: 0, pScale: 1 };
+
+    // Everything that reads layout lives here and runs only at build and ScrollTrigger refresh.
+    const measure = () => {
+      const stageW = stage.clientWidth;
+      const stageH = stage.clientHeight;
+
+      const pW = mobile ? Math.min(stageW * 0.86, 560) : Math.min(stageW * 0.55, 560);
+      const pH = mobile ? pW * 1.25 : Math.min(stageH * 0.7, 720);
+      portrait.style.width = pW + "px";
+      portrait.style.height = pH + "px";
+      setLineFontSize(pW);
+
+      const availW = stageW - side * 2;
+      const availH = stageH - HEADER - 64;
+      const sFromW = (availW - gap * (colCount - 1)) / colCount / deckW;
+      const sFromH = (availH - gap * (rowCount - 1)) / rowCount / deckH;
+      const sc = Math.min(1, sFromW, sFromH);
+      const cellW = deckW * sc;
+      const cellH = deckH * sc;
+      const totalW = colCount * cellW + gap * (colCount - 1);
+      const totalH = rowCount * cellH + gap * (rowCount - 1);
+      const ox = (stageW - totalW) / 2;
+      const oy = Math.max(HEADER + 32, (stageH - totalH) / 2);
+      const slots = tiles.map((_, i) => {
+        const col = i % colCount;
+        const row = Math.floor(i / colCount);
+        const left = ox + col * (cellW + gap);
+        const top = oy + row * (cellH + gap);
+        // transform-origin is the centre, so shift by the scaled-away margin
+        return { x: left - (deckW * (1 - sc)) / 2, y: top - (deckH * (1 - sc)) / 2 };
+      });
+      L = {
+        slots,
+        s: sc,
+        cx: (stageW - deckW) / 2,
+        cy: (stageH - deckH) / 2,
+        stageW,
+        pScale: deckW / pW,
+      };
+    };
+
+    let cancelled = false;
+    let ctx: gsap.Context | null = null;
+
+    const build = () => {
+      if (cancelled) return;
+      measure();
+      ctx = gsap.context(() => {
+        gsap.set(lineA, { opacity: 0, yPercent: 0 });
+        gsap.set(lineB, { opacity: 0, yPercent: 100 });
+
+        gsap.fromTo(
+          wraps,
+          { opacity: 0, yPercent: 12 },
+          {
+            opacity: 1,
+            yPercent: 0,
+            duration: 0.7,
+            stagger: { each: 0.04, from: "random" },
+            ease: "power3.out",
+            scrollTrigger: { trigger: stage, start: "top 80%", once: true },
+          }
+        );
+
+        const tl = gsap.timeline({
+          defaults: { ease: "power2.inOut" },
+          scrollTrigger: {
+            trigger: stage,
+            pin: true,
+            start: "top top",
+            end: mobile ? "+=110%" : "+=160%",
+            scrub: 0.8,
+            invalidateOnRefresh: true,
+            refreshPriority: 1,
+            onRefreshInit: measure,
+            onToggle: (self) => stage.classList.toggle("scene-pinned", self.isActive),
+          },
+        });
+
+        // Start state: every tile at its grid slot, the photo at deck size and invisible.
+        tl.set(tiles, { x: (i) => L.slots[i].x, y: (i) => L.slots[i].y, scale: () => L.s, rotation: 0 }, 0);
+        tl.set(portrait, { opacity: 0, scale: () => L.pScale }, 0);
+
+        // 0.10–0.40 shuffle
+        tl.to(
+          tiles,
+          {
+            x: (i) => L.slots[i].x + shuffle[i].fx * L.stageW,
+            y: (i) => L.slots[i].y + shuffle[i].fy * L.stageW,
+            rotation: (i) => shuffle[i].rotation,
+            scale: (i) => L.s * shuffle[i].scale,
+            duration: 0.3,
+            stagger: { each: 0.008, from: "random" },
+          },
+          0.1
+        );
+
+        // 0.40–0.58 gather into one deck
+        tl.to(
+          tiles,
+          {
+            x: () => L.cx,
+            y: () => L.cy,
+            scale: 1,
+            rotation: (i) => gatherRot[i],
+            duration: 0.18,
+            stagger: { each: 0.008, from: "edges" },
+          },
+          0.4
+        );
+
+        // 0.56–0.78 deck dissolves, photo grows from deck size
+        tl.to(tiles, { opacity: 0, duration: 0.2, stagger: { each: 0.008, from: "edges" } }, 0.56);
+        tl.to(portrait, { opacity: 1, scale: 1, duration: 0.22 }, 0.56);
+
+        // 0.80 first line in, 0.90 swap to the second line
+        tl.to(lineA, { opacity: 1, duration: 0.06 }, 0.8);
+        tl.to(lineA, { yPercent: -100, opacity: 0, duration: 0.07 }, 0.9);
+        tl.to(lineB, { yPercent: 0, opacity: 1, duration: 0.07 }, 0.9);
+        tl.to({}, { duration: 0.03 }, 0.97);
+      }, stage);
+    };
+
+    // Build once, after every image in the scene has decoded.
+    const imgs = Array.from(stage.querySelectorAll("img"));
+    void Promise.all(imgs.map((img) => img.decode().catch(() => undefined))).then(build);
 
     return () => {
-      window.removeEventListener("resize", onResize);
-      enter.scrollTrigger?.kill();
-      enter.kill();
-      tl.scrollTrigger?.kill();
-      tl.kill();
-      ScrollTrigger.getAll().forEach((st) => {
-        if (st.trigger === stage) st.kill();
-      });
+      cancelled = true;
+      ctx?.revert();
+      stage.classList.remove("scene-pinned");
     };
   }, [mobile, language, tileMax, colCount, rowCount, reduced]);
 
@@ -431,7 +392,7 @@ const StatementScene = () => {
                       width={220}
                       height={330}
                       className="h-full w-full object-cover"
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
                       draggable={false}
                       onError={(e) => {
@@ -501,37 +462,38 @@ const StatementScene = () => {
           className="relative h-[100svh] w-full overflow-hidden bg-paper"
         >
           <div ref={gridRef} className="absolute inset-0 z-[2]">
-            {indices.map((n) => (
+            {indices.map((n, i) => (
               <div
                 key={n}
-                data-tile
-                className="absolute left-0 top-0 overflow-hidden bg-ink/10 will-change-transform"
-                style={{ borderRadius: 12, maxWidth: tileMax }}
+                data-tile-wrap
+                className="absolute left-0 top-0"
+                style={{ width: deckW, height: deckH, opacity: 0, zIndex: 2 + ((i * 7) % 15) }}
               >
-                <img
-                  src={`/transformation-${n}-after-gray.webp`}
-                  alt=""
-                  width={220}
-                  height={330}
-                  className="h-full w-full object-cover"
-                  loading="lazy"
-                  decoding="async"
-                  draggable={false}
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (!img.src.includes(".png")) {
-                      img.src = `/transformation-${n}-after.png`;
-                    }
-                  }}
-                />
+                <div
+                  data-tile
+                  className="scene-tile h-full w-full overflow-hidden bg-ink/10"
+                  style={{ borderRadius: 12 }}
+                >
+                  <img
+                    src={`/transformation-${n}-after-gray.webp`}
+                    alt=""
+                    width={deckW}
+                    height={deckH}
+                    className="h-full w-full object-cover"
+                    loading="eager"
+                    decoding="async"
+                    draggable={false}
+                  />
+                </div>
               </div>
             ))}
           </div>
 
           <div
             ref={portraitRef}
-            className="pointer-events-none absolute z-[25] overflow-hidden opacity-0"
-            style={{ borderRadius: 16 }}
+            data-portrait
+            className="scene-portrait pointer-events-none absolute inset-0 z-[25] m-auto overflow-hidden"
+            style={{ borderRadius: 16, opacity: 0 }}
           >
             <SmartImage
               src={ASSETS.statementPortrait}
@@ -563,7 +525,7 @@ const StatementScene = () => {
             >
               <p
                 ref={lineARef}
-                className="text-paper"
+                className="text-paper whitespace-nowrap"
                 style={{ gridArea: "1 / 1", opacity: 0 }}
                 aria-hidden
               >

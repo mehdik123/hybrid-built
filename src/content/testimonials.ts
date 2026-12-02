@@ -15,5 +15,5 @@ export const testimonialsMeta: TestimonialMeta[] = [];
 
 /** Strongest visible changes first. */
 export const RESULTS_PAIR_ORDER = [
-  16, 1, 7, 9, 12, 15, 2, 6, 4, 8, 14, 3, 5, 10, 13, 11,
+  16, 7, 9, 12, 15, 2, 6, 4, 8, 14, 3, 5, 10, 13, 11,
 ] as const;

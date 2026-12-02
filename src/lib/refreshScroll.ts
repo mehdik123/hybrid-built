@@ -9,6 +9,8 @@ let lenisRef: LenisLike | null = null;
 let resizeTimer: number | null = null;
 let waitTimer: number | null = null;
 let refreshBound = false;
+let resizeBound = false;
+let lastWidth = 0;
 
 export const setRefreshLenis = (lenis: LenisLike | null) => {
   lenisRef = lenis;
@@ -51,24 +53,20 @@ const bindRefreshListener = () => {
 };
 
 /**
- * Refresh only at: fonts ready, sections mounted signal, debounced resize.
+ * No refreshes while the user scrolls. The only automatic refresh is the one in
+ * lib/preload.ts (after fonts + the first image batch); this adds a debounced refresh when the
+ * viewport WIDTH changes (rotation / window resize). Mobile address-bar height changes are ignored.
  */
 export const refreshScrollAfterLoad = () => {
   bindRefreshListener();
+  if (resizeBound) return;
+  resizeBound = true;
+  lastWidth = window.innerWidth;
 
-  void (document.fonts?.ready ?? Promise.resolve()).then(() => {
-    refreshScrollTriggers();
-  });
-
-  const onResize = () => {
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
     if (resizeTimer) window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => refreshScrollTriggers(), 150);
-  };
-  window.addEventListener("resize", onResize);
-};
-
-/** Call once when below-fold sections have mounted. */
-export const refreshAfterSectionsMount = () => {
-  bindRefreshListener();
-  refreshScrollTriggers();
+    resizeTimer = window.setTimeout(() => refreshScrollTriggers(), 200);
+  });
 };

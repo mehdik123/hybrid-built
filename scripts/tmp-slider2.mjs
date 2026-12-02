@@ -1,0 +1,24 @@
+import fs from "node:fs";
+const p = "src/components/sections/ResultsSlider.tsx";
+let s = fs.readFileSync(p, "utf8");
+const crlf = s.includes("\r\n");
+s = s.replace(/\r\n/g, "\n");
+const rep = (a, b) => {
+  if (!s.includes(a)) throw new Error("missing: " + a.slice(0, 70));
+  s = s.replace(a, b);
+};
+const a = s.indexOf("  const [lateReady, setLateReady] = useState(false);");
+const b = s.indexOf("  const writeIndex");
+s = s.slice(0, a) + "  useLineReveal(titleRef);\n\n" + s.slice(b);
+rep("            const early = i < 4 || i >= PAIR_COUNT - 4;\n", "");
+rep("                eager={early || lateReady}\n", "");
+rep("  eager,\n  priority,\n}: {", "  priority,\n}: {");
+rep("  reduced: boolean;\n  eager: boolean;\n  priority: boolean;\n}) => {\n  const beforeSlot", "  reduced: boolean;\n  priority: boolean;\n}) => {\n  const beforeSlot");
+s = s.replaceAll("      eager={eager}\n", "");
+rep("  tone,\n  eager,\n  priority,\n}: {", "  tone,\n  priority,\n}: {");
+rep("  tone: \"before\" | \"after\";\n  eager: boolean;\n  priority: boolean;", "  tone: \"before\" | \"after\";\n  priority: boolean;");
+const c = s.indexOf("  if (!eager) {");
+const d = s.indexOf("  return (", c);
+s = s.slice(0, c) + s.slice(d);
+fs.writeFileSync(p, crlf ? s.replace(/\n/g, "\r\n") : s);
+console.log("ok");

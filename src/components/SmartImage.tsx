@@ -15,7 +15,7 @@ type SmartImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt" |
 };
 
 /**
- * Explicit dimensions + lazy by default. Optional AVIF/WebP via <picture>.
+ * Explicit dimensions, eager + async decode (everything is preloaded after the hero paints). Optional AVIF/WebP via <picture>.
  */
 const SmartImage = ({
   src,
@@ -36,7 +36,7 @@ const SmartImage = ({
       width={width}
       height={height}
       sizes={sizes}
-      loading={priority ? "eager" : "lazy"}
+      loading="eager"
       decoding="async"
       {...({ fetchpriority: priority ? "high" : "auto" } as Record<string, string>)}
       className={cn(className)}

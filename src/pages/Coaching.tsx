@@ -1,21 +1,31 @@
-import { Suspense, lazy, useEffect } from "react";
+import { useEffect } from "react";
 import Header from "@/components/Header";
 import HeroSection from "@/components/sections/HeroSection";
+import ResultsSlider from "@/components/sections/ResultsSlider";
+import ClientStoryVideo from "@/components/sections/ClientStoryVideo";
+import StatementScene from "@/components/sections/StatementScene";
+import CoachingRows from "@/components/sections/CoachingRows";
+import AppPhonesSection from "@/components/sections/AppPhonesSection";
+import EntryProductsSection from "@/components/sections/EntryProductsSection";
+import StatsCards from "@/components/sections/StatsCards";
+import MarqueeBand from "@/components/sections/MarqueeBand";
+import MyStorySection from "@/components/sections/MyStorySection";
+import FAQSection from "@/components/sections/FAQSection";
+import FinalCTASection from "@/components/sections/FinalCTASection";
+import Footer from "@/components/sections/Footer";
 import LanguageSelectorModal from "@/components/LanguageSelectorModal";
 import StickyApplyButton from "@/components/StickyApplyButton";
 import { QuizProvider } from "@/contexts/QuizContext";
+import { useLanguage } from "@/contexts/AppContext";
 import { useSmoothScroll } from "@/providers/SmoothScrollProvider";
 import { refreshScrollAfterLoad } from "@/lib/refreshScroll";
+import { preloadEverything } from "@/lib/preload";
 import { bindRevealSafetyNet } from "@/motion/revealRegistry";
 
-const CoachingBelowFold = lazy(() => import("@/pages/CoachingBelowFold"));
-
-/** Approximate height of everything below the hero so the chunk swap doesn't jump. */
-const BELOW_FOLD_MIN = 6200;
-
-/** 1-on-1 online coaching sales funnel — Grind motion system */
+/** 1-on-1 online coaching sales funnel. Every section mounts in the first render. */
 const Coaching = () => {
   const { scrollTo, lenis } = useSmoothScroll();
+  const { language } = useLanguage();
 
   useEffect(() => {
     refreshScrollAfterLoad();
@@ -24,6 +34,11 @@ const Coaching = () => {
   useEffect(() => {
     return bindRevealSafetyNet(() => Boolean(lenis?.isScrolling));
   }, [lenis]);
+
+  // After the hero paints: fonts + every image decoded in batches, then one ScrollTrigger refresh.
+  useEffect(() => {
+    preloadEverything(language);
+  }, [language]);
 
   useEffect(() => {
     const hash = window.location.hash;
@@ -34,31 +49,24 @@ const Coaching = () => {
     return () => window.clearTimeout(timer);
   }, [scrollTo]);
 
-  // Start loading the below-fold chunk immediately after first paint
-  useEffect(() => {
-    const start = () => {
-      void import("@/pages/CoachingBelowFold");
-    };
-    if ("requestAnimationFrame" in window) {
-      requestAnimationFrame(() => requestAnimationFrame(start));
-    } else {
-      window.setTimeout(start, 0);
-    }
-  }, []);
-
   return (
     <QuizProvider>
       <main className="min-h-screen bg-ink relative">
         <LanguageSelectorModal />
         <Header variant="coaching" />
         <HeroSection />
-        <Suspense
-          fallback={
-            <div className="w-full bg-ink" style={{ minHeight: BELOW_FOLD_MIN }} aria-hidden />
-          }
-        >
-          <CoachingBelowFold />
-        </Suspense>
+        <ResultsSlider />
+        <ClientStoryVideo />
+        <StatementScene />
+        <CoachingRows />
+        <AppPhonesSection />
+        <EntryProductsSection />
+        <StatsCards />
+        <MarqueeBand />
+        <MyStorySection />
+        <FAQSection />
+        <FinalCTASection />
+        <Footer />
         <StickyApplyButton />
       </main>
     </QuizProvider>

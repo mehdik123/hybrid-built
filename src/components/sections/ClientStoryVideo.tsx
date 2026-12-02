@@ -52,7 +52,8 @@ const ClientStoryVideo = () => {
   const [playing, setPlaying] = useState(false);
   const [soundOn, setSoundOn] = useState(soundRemembered);
 
-  // Attach the source only when the section is close (keeps first load light)
+  // The element carries preload="metadata" from the start (a few KB). The full ~28MB download
+  // starts a few screens before the stage, so it is ready by the time the user gets here.
   useEffect(() => {
     const section = sectionRef.current;
     const video = videoRef.current;
@@ -60,12 +61,11 @@ const ClientStoryVideo = () => {
     return observeInView(
       section,
       (near) => {
-        if (!near || video.getAttribute("src")) return;
+        if (!near || video.preload === "auto") return;
         video.preload = "auto";
-        video.src = VIDEO_SRC;
         video.load();
       },
-      "1200px 0px"
+      "2600px 0px"
     );
   }, [reduced, isMobile]);
 
@@ -265,7 +265,8 @@ const ClientStoryVideo = () => {
               poster={ASSETS.testimonialCover}
               playsInline
               controls
-              preload="none"
+              src={VIDEO_SRC}
+              preload="metadata"
               aria-label={copy.watch[language]}
             />
           </div>
@@ -284,7 +285,9 @@ const ClientStoryVideo = () => {
             alt=""
             aria-hidden
             className="absolute inset-0 h-full w-full object-cover opacity-0"
-            loading="lazy"
+            width={1600}
+            height={900}
+            loading="eager"
             decoding="async"
           />
         ) : null}
@@ -320,7 +323,8 @@ const ClientStoryVideo = () => {
             muted
             playsInline
             loop={false}
-            preload="none"
+            src={VIDEO_SRC}
+            preload="metadata"
             aria-label={t.mediaLabel[language]}
             onClick={(e) => {
               if (!fullRef.current) return;

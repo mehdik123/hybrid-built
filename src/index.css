@@ -803,3 +803,9 @@ html[data-stage="video"] .site-crosshair {
     display: none;
   }
 }
+
+/* Statement scene: promote layers only while the scene is pinned */
+.scene-pinned .scene-tile,
+.scene-pinned .scene-portrait {
+  will-change: transform;
+}

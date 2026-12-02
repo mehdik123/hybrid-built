@@ -72,7 +72,7 @@ const EntryProductsSection = () => {
                   className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.02]"
                   width={724}
                   height={1024}
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                 />
               </Link>
@@ -134,7 +134,7 @@ const EntryProductsSection = () => {
                   className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.02]"
                   width={864}
                   height={1152}
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                 />
               </a>

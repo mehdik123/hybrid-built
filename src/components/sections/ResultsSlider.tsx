@@ -17,6 +17,7 @@ const photoSrc = (pair: number, kind: "before" | "after") =>
   `/transformation-${pair}-${kind}.webp`;
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
+const isDesktopW = () => typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches;
 
 type DriftApi = {
   nudge: (dir: number) => void;
@@ -37,20 +38,7 @@ const ResultsSlider = () => {
   const apiRef = useRef<DriftApi | null>(null);
   const rtlRef = useRef(isRTL);
   rtlRef.current = isRTL;
-  const [lateReady, setLateReady] = useState(false);
-
   useLineReveal(titleRef);
-
-  useEffect(() => {
-    const run = () => setLateReady(true);
-    const idle =
-      "requestIdleCallback" in window ? window.requestIdleCallback(run, { timeout: 1800 }) : null;
-    const timer = window.setTimeout(run, 1200);
-    return () => {
-      if (idle && "cancelIdleCallback" in window) window.cancelIdleCallback(idle);
-      window.clearTimeout(timer);
-    };
-  }, []);
 
   const writeIndex = (i: number) => {
     if (counterRef.current) counterRef.current.textContent = pad2(i + 1);
@@ -59,7 +47,7 @@ const ResultsSlider = () => {
     }
   };
 
-  // Drift engine: one gsap.ticker callback owns track x, centre zoom, counter and wipes.
+  // Drift engine: one gsap.ticker callback owns track x, centre zoom and counter.
   useEffect(() => {
     registerGsap();
     const section = sectionRef.current;
@@ -137,29 +125,6 @@ const ResultsSlider = () => {
     const resting = cards.map(() => true);
     gsap.set(cards, { transformOrigin: "50% 50%", opacity: MIN_OPACITY });
 
-    const wiped = new WeakSet<HTMLElement>();
-    const playWipe = (card: HTMLElement) => {
-      wiped.add(card);
-      const after = card.querySelector<HTMLElement>("[data-after]");
-      const line = card.querySelector<HTMLElement>("[data-wipe-line]");
-      if (!after) return;
-      const tl = gsap.timeline();
-      tl.fromTo(
-        after,
-        { clipPath: "inset(0 100% 0 0)" },
-        { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: "power3.inOut" },
-        0
-      );
-      if (line) {
-        tl.fromTo(
-          line,
-          { x: 0, opacity: 1 },
-          { x: after.offsetWidth, duration: 0.8, ease: "power3.inOut" },
-          0
-        ).set(line, { opacity: 0 });
-      }
-    };
-
     let lastIdx = -1;
     let topCard: HTMLElement | null = null;
     const tick = (_time: number, deltaMs: number) => {
@@ -209,7 +174,6 @@ const ResultsSlider = () => {
         lastIdx = idx;
         writeIndex(idx);
       }
-      if (best < cardW * 0.6 && !wiped.has(card)) playWipe(card);
     };
 
     const ramp = (to: number, duration: number) =>
@@ -375,7 +339,10 @@ const ResultsSlider = () => {
   const nudge = (dir: number) => apiRef.current?.nudge(dir);
 
   const dragLabel = language === "ar" ? "اسحب" : language === "fr" ? "GLISSER" : "DRAG";
-  const copies = reduced ? 1 : 2;
+  // One loop is ~15 cards wide (>= 6000px on desktop). Two copies keep every pair at least one loop
+  // apart; if a loop were ever shorter than 2x the viewport, a third copy keeps duplicates off screen.
+  const pairW = (isDesktopW() ? 200 : 118) * 2 + 2 + (isDesktopW() ? 16 : 12);
+  const copies = reduced ? 1 : pairW * PAIR_COUNT < 2 * window.innerWidth ? 3 : 2;
   const items = Array.from({ length: copies }, (_, c) =>
     RESULTS_PAIR_ORDER.map((pairIndex, i) => ({ pairIndex, i, key: `${c}-${pairIndex}` }))
   ).flat();
@@ -442,7 +409,6 @@ const ResultsSlider = () => {
           className="relative flex w-max px-[var(--inset-frame)] py-4 md:py-6 gap-3 md:gap-4 [--pair-w:118px] md:[--pair-w:200px]"
         >
           {items.map(({ pairIndex, i, key }) => {
-            const early = i < 4 || i >= PAIR_COUNT - 4;
             return (
               <ResultCard
                 key={key}
@@ -453,7 +419,6 @@ const ResultsSlider = () => {
                 afterLabel={t.after[language]}
                 isRTL={isRTL}
                 reduced={reduced}
-                eager={early || lateReady}
                 priority={i < 4}
               />
             );
@@ -485,7 +450,6 @@ const ResultCard = ({
   afterLabel,
   isRTL,
   reduced,
-  eager,
   priority,
 }: {
   pairIndex: number;
@@ -495,7 +459,6 @@ const ResultCard = ({
   afterLabel: string;
   isRTL: boolean;
   reduced: boolean;
-  eager: boolean;
   priority: boolean;
 }) => {
   const beforeSlot = (
@@ -503,7 +466,6 @@ const ResultCard = ({
       src={before}
       label={beforeLabel}
       tone="before"
-      eager={eager}
       priority={priority}
       fallback={`/transformation-${pairIndex}-before.png`}
     />
@@ -513,9 +475,7 @@ const ResultCard = ({
       src={after}
       label={afterLabel}
       tone="after"
-      eager={eager}
       priority={priority}
-      wipe={!reduced}
       fallback={`/transformation-${pairIndex}-after.png`}
     />
   );
@@ -550,34 +510,24 @@ const PhotoSlot = ({
   fallback,
   label,
   tone,
-  eager,
   priority,
-  wipe,
 }: {
   src: string;
   fallback: string;
   label: string;
   tone: "before" | "after";
-  eager: boolean;
   priority: boolean;
-  wipe?: boolean;
 }) => {
   const [visible, setVisible] = useState(false);
   const [href, setHref] = useState(src);
   const [failed, setFailed] = useState(false);
-
-  if (!eager) {
-    return (
-      <div className="relative bg-ink-2" style={{ width: "var(--pair-w, 118px)", aspectRatio: "3 / 4" }} />
-    );
-  }
 
   return (
     <div
       className="relative overflow-hidden bg-ink-2"
       style={{ width: "var(--pair-w, 118px)", aspectRatio: "3 / 4" }}
     >
-      <div data-after={wipe ? "" : undefined} className="absolute inset-0" style={{ clipPath: "inset(0 0% 0 0)" }}>
+      <div className="absolute inset-0">
         {!failed ? (
           <img
             src={href}
@@ -601,13 +551,6 @@ const PhotoSlot = ({
           />
         ) : null}
       </div>
-      {wipe ? (
-        <div
-          data-wipe-line
-          className="absolute top-0 bottom-0 left-0 w-[2px] bg-crimson z-[2] pointer-events-none opacity-0"
-          aria-hidden
-        />
-      ) : null}
       <span
         className={cn(
           "absolute top-2 start-2 z-[3] font-label text-[10px] font-semibold tracking-[0.12em] uppercase px-2 py-1",
