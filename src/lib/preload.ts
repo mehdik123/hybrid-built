@@ -10,6 +10,10 @@ const BATCH = 6;
 const held: HTMLImageElement[] = [];
 let imagesStarted = false;
 let refreshed = false;
+let imagesDone = false;
+
+export const PRELOAD_DONE_EVENT = 'hb:images-preloaded';
+export const imagesPreloaded = () => imagesDone;
 
 const imageUrls = (): string[] => {
   const pairs = RESULTS_PAIR_ORDER.flatMap((n) => [
@@ -93,6 +97,8 @@ export const preloadEverything = (lang: Lang) => {
       }
       await yieldToMain();
     }
+    imagesDone = true;
+    window.dispatchEvent(new Event(PRELOAD_DONE_EVENT));
   };
 
   const start = () => void run();

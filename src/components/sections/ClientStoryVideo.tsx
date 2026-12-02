@@ -9,6 +9,7 @@ import { useIsMobile } from "@/hooks/useMediaQuery";
 import { claimExclusiveMedia, observeInView } from "@/motion/inView";
 import { gsap, ScrollTrigger, prefersReducedMotion, registerGsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
+import { PRELOAD_DONE_EVENT, imagesPreloaded } from "@/lib/preload";
 
 const VIDEO_SRC = ASSETS.testimonialVideo;
 const BACKDROP_SRC = "/testimonial-backdrop.webp";
@@ -52,13 +53,22 @@ const ClientStoryVideo = () => {
   const [playing, setPlaying] = useState(false);
   const [soundOn, setSoundOn] = useState(soundRemembered);
 
-  // The element carries preload="metadata" from the start (a few KB). The full ~28MB download
+  // The element starts with preload="none" and asks for metadata once images are preloaded. The full ~28MB download
   // starts a few screens before the stage, so it is ready by the time the user gets here.
   useEffect(() => {
     const section = sectionRef.current;
     const video = videoRef.current;
     if (!section || !video) return;
-    return observeInView(
+    // Metadata is requested once the page's images have finished preloading, so the first
+    // seconds of load stay free for the hero (the file's index can cost a few MB over 4G).
+    const askMetadata = () => {
+      if (video.preload !== "none") return;
+      video.preload = "metadata";
+      video.load();
+    };
+    if (imagesPreloaded()) askMetadata();
+    else window.addEventListener(PRELOAD_DONE_EVENT, askMetadata, { once: true });
+    const stop = observeInView(
       section,
       (near) => {
         if (!near || video.preload === "auto") return;
@@ -67,6 +77,10 @@ const ClientStoryVideo = () => {
       },
       "2600px 0px"
     );
+    return () => {
+      window.removeEventListener(PRELOAD_DONE_EVENT, askMetadata);
+      stop();
+    };
   }, [reduced, isMobile]);
 
   // Video state → React only on play/pause events (not per frame); progress line via ref
@@ -242,7 +256,7 @@ const ClientStoryVideo = () => {
 
   const titleBlock = (
     <>
-      <p className="eyebrow text-crimson-ui mb-3 md:mb-4">{t.tag[language]}</p>
+      <p className="eyebrow text-paper/70 mb-3 md:mb-4">{t.tag[language]}</p>
       <h2 className={cn("text-paper", isMobile ? "text-display-l" : "text-display-xl")}>{t.title[language]}</h2>
       {!isMobile ? <p className="text-lead mt-5">{t.line[language]}</p> : null}
     </>
@@ -254,7 +268,7 @@ const ClientStoryVideo = () => {
         ref={sectionRef}
         id="video-testimonial"
         data-nav-theme="dark"
-        className="surface-ink relative py-10 md:py-14 px-[clamp(1.25rem,4vw,3.5rem)]"
+        className="surface-ink relative section-padding px-[clamp(1.25rem,4vw,3.5rem)]"
       >
         <div className="container-tight grid gap-8 lg:gap-14 items-center md:grid-cols-2">
           <div className={cn(isRTL && "text-right md:order-last")}>{titleBlock}</div>
@@ -266,7 +280,7 @@ const ClientStoryVideo = () => {
               playsInline
               controls
               src={VIDEO_SRC}
-              preload="metadata"
+              preload="none"
               aria-label={copy.watch[language]}
             />
           </div>
@@ -324,7 +338,7 @@ const ClientStoryVideo = () => {
             playsInline
             loop={false}
             src={VIDEO_SRC}
-            preload="metadata"
+            preload="none"
             aria-label={t.mediaLabel[language]}
             onClick={(e) => {
               if (!fullRef.current) return;
