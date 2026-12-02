@@ -17,7 +17,7 @@ type MarqueeOpts = {
  */
 export const useMarquee = (ref: RefObject<HTMLElement | null>, opts: MarqueeOpts = {}) => {
   const { speed = 40 } = opts;
-  const { isRTL } = useLanguage();
+  const { isRTL, language } = useLanguage();
 
   useGSAP(
     () => {
@@ -62,6 +62,6 @@ export const useMarquee = (ref: RefObject<HTMLElement | null>, opts: MarqueeOpts
         tween.kill();
       };
     },
-    { scope: ref, dependencies: [speed, isRTL] }
+    { scope: ref, dependencies: [speed, isRTL, language] }
   );
 };

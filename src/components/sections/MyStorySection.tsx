@@ -92,7 +92,7 @@ const MyStorySection = () => {
           ref={copyRef}
           className={cn("relative z-[2] pb-8 lg:pb-16", isRTL ? "text-right lg:order-1" : "")}
         >
-          <h2 ref={titleRef} className="text-display-l text-ink mb-5">
+          <h2 key={language} ref={titleRef} className="text-display-l text-ink mb-5">
             {about.title1[language]} {about.title2[language]}
           </h2>
           <p className="text-body-l text-ink/85 text-col mb-3">{about.intro[language]}</p>

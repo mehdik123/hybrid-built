@@ -59,13 +59,18 @@ const StatNumber = ({
 }: (typeof STATS)[number] & { language: "en" | "ar" | "fr" }) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const numRef = useRef<HTMLSpanElement>(null);
+  const doneRef = useRef(false);
 
+  // The number span carries key={language}: a language switch mounts a fresh node. If the count
+  // already ran, the new node shows the final value with no animation.
   useEffect(() => {
     const el = numRef.current;
     const wrap = wrapRef.current;
     if (!el || !wrap) return;
-    if (prefersReducedMotion()) {
-      el.textContent = `${value.toFixed(decimals)}${suffix}`;
+    const final = `${value.toFixed(decimals)}${suffix}`;
+    if (prefersReducedMotion() || doneRef.current) {
+      el.textContent = final;
+      doneRef.current = true;
       return;
     }
     const obj = { n: 0 };
@@ -77,16 +82,20 @@ const StatNumber = ({
       onUpdate: () => {
         el.textContent = `${obj.n.toFixed(decimals)}${suffix}`;
       },
+      onComplete: () => {
+        doneRef.current = true;
+      },
     });
     return () => {
+      tween.scrollTrigger?.kill();
       tween.kill();
     };
-  }, [value, decimals, suffix]);
+  }, [value, decimals, suffix, language]);
 
   return (
     <div ref={wrapRef} className="text-paper">
       <p className="font-display text-[clamp(40px,5vw,72px)] leading-none tracking-[0.02em]">
-        <span ref={numRef}>0{suffix}</span>
+        <span key={language} ref={numRef}>{doneRef.current ? `${value.toFixed(decimals)}${suffix}` : `0${suffix}`}</span>
       </p>
       <p
         className="mt-3 uppercase"

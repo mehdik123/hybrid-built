@@ -39,7 +39,7 @@ const FinalCTASection = () => {
               isRTL && "md:flex-row-reverse"
             )}
           >
-            <h2 ref={titleRef} className="text-display-xl text-paper max-w-xl">
+            <h2 key={language} ref={titleRef} className="text-display-xl text-paper max-w-xl">
               {language === "en"
                 ? "WAITING WILL NOT CHANGE YOUR PHYSIQUE."
                 : language === "fr"

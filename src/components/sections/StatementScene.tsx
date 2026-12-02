@@ -113,13 +113,14 @@ const StatementScene = () => {
     const stage = stageRef.current;
     const grid = gridRef.current;
     const portrait = portraitRef.current;
+    const lineWrap = lineWrapRef.current;
     const lineA = lineARef.current;
     const lineB = lineBRef.current;
-    if (!stage || !grid || !portrait || !lineA || !lineB) return;
+    if (!stage || !grid || !portrait || !lineWrap || !lineA || !lineB) return;
 
     // Reduced motion: plain CSS layout only, optional opacity crossfade
     if (prefersReducedMotion()) {
-      lineA.style.opacity = "0";
+      lineA.style.opacity = "1";
       lineB.style.opacity = "1";
       portrait.style.opacity = "0";
 
@@ -244,8 +245,7 @@ const StatementScene = () => {
       if (cancelled) return;
       measure();
       ctx = gsap.context(() => {
-        gsap.set(lineA, { opacity: 0, yPercent: 0 });
-        gsap.set(lineB, { opacity: 0, yPercent: 100 });
+        gsap.set(lineWrap, { opacity: 0 });
 
         gsap.fromTo(
           wraps,
@@ -311,10 +311,8 @@ const StatementScene = () => {
         tl.to(tiles, { opacity: 0, duration: 0.2, stagger: { each: 0.008, from: "edges" } }, 0.56);
         tl.to(portrait, { opacity: 1, scale: 1, duration: 0.22 }, 0.56);
 
-        // 0.80 first line in, 0.90 swap to the second line
-        tl.to(lineA, { opacity: 1, duration: 0.06 }, 0.8);
-        tl.to(lineA, { yPercent: -100, opacity: 0, duration: 0.07 }, 0.9);
-        tl.to(lineB, { yPercent: 0, opacity: 1, duration: 0.07 }, 0.9);
+        // 0.80 both lines of the statement appear together, in one beat
+        tl.to(lineWrap, { opacity: 1, duration: 0.07 }, 0.8);
         tl.to({}, { duration: 0.03 }, 0.97);
       }, stage);
     };
@@ -337,7 +335,7 @@ const StatementScene = () => {
       className="surface-paper relative section-padding"
     >
       <div className="container-tight text-center pb-8 md:pb-10">
-        <h2 ref={titleRef} className="text-display-xl text-ink mx-auto max-w-4xl">
+        <h2 key={language} ref={titleRef} className="text-display-xl text-ink mx-auto max-w-4xl">
           {copy.title[language]}
         </h2>
         <p
@@ -437,18 +435,12 @@ const StatementScene = () => {
                 letterSpacing: "0.012em",
                 textTransform: "uppercase",
                 paddingBlock: "0.08em",
-                overflow: "hidden",
               }}
             >
-              <p
-                ref={lineARef}
-                className="text-paper"
-                style={{ gridArea: "1 / 1", opacity: 0 }}
-                aria-hidden
-              >
+              <p key={`a-${language}`} ref={lineARef} className="text-paper">
                 {copy.lineA[language]}
               </p>
-              <p ref={lineBRef} className="text-paper" style={{ gridArea: "1 / 1" }}>
+              <p key={`b-${language}`} ref={lineBRef} className="text-paper">
                 {copy.lineB[language]}
               </p>
             </div>
@@ -519,23 +511,13 @@ const StatementScene = () => {
                 letterSpacing: "0.012em",
                 textTransform: "uppercase",
                 paddingBlock: "0.08em",
-                overflow: "hidden",
+                opacity: 0,
               }}
             >
-              <p
-                ref={lineARef}
-                className="text-paper whitespace-nowrap"
-                style={{ gridArea: "1 / 1", opacity: 0 }}
-                aria-hidden
-              >
+              <p key={`a-${language}`} ref={lineARef} className="text-paper whitespace-nowrap">
                 {copy.lineA[language]}
               </p>
-              <p
-                ref={lineBRef}
-                className="text-paper whitespace-nowrap"
-                style={{ gridArea: "1 / 1", opacity: 0 }}
-                aria-hidden
-              >
+              <p key={`b-${language}`} ref={lineBRef} className="text-paper whitespace-nowrap">
                 {copy.lineB[language]}
               </p>
             </div>

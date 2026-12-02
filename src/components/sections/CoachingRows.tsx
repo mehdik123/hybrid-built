@@ -37,7 +37,7 @@ const CoachingRows = () => {
             )}
           >
             <p className="eyebrow text-paper/60 mb-4">{offer.eyebrow[language]}</p>
-            <h2 ref={titleRef} className="text-display-xl text-paper">
+            <h2 key={language} ref={titleRef} className="text-display-xl text-paper">
               {offer.title[language]}
             </h2>
           </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { translations } from "@/lib/translations";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
 import SignatureMotif from "@/components/SignatureMotif";
@@ -21,8 +22,8 @@ const FAQSection = () => {
     >
       <div className="container-tight grid lg:grid-cols-[0.9fr_1.2fr] gap-10 lg:gap-16 items-start">
         <div className={cn("lg:sticky lg:top-28", isRTL && "text-right")}>
-          <h2 ref={titleRef} className="text-display-xl text-ink">
-            FAQ
+          <h2 key={language} ref={titleRef} className="text-display-xl text-ink">
+            {translations.ui.faqHeading[language]}
           </h2>
           <p className="text-lead mt-4 mb-6">{t.title[language]}</p>
           <SignatureMotif />

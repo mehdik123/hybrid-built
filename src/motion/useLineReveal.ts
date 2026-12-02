@@ -1,4 +1,5 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLanguage } from "@/contexts/AppContext";
 import { gsap, SplitText, prefersReducedMotion, registerGsap } from "@/lib/gsap";
 import { registerReveal } from "@/motion/revealRegistry";
 
@@ -13,6 +14,11 @@ type LineRevealOpts = {
 /**
  * Masked line reveal via IntersectionObserver (not ScrollTrigger).
  * If already past the viewport bottom on mount → final state instantly.
+ *
+ * Language switches: the target element carries key={language}, so React mounts a fresh node and
+ * this effect re-runs on it. The split is reverted in the cleanup (before the old node goes), and a
+ * heading that has already been revealed is left as plain, visible text with no animation. Only a
+ * heading still below the viewport gets a new split and keeps its scroll reveal.
  */
 export const useLineReveal = (
   ref: RefObject<HTMLElement | null>,
@@ -24,14 +30,16 @@ export const useLineReveal = (
     ease = "power4.out",
     mountDelay,
   } = opts;
+  const { language } = useLanguage();
   const playedRef = useRef(false);
 
-  useEffect(() => {
+  // Layout effect: the split exists before the first paint, so there is no flash of unsplit text.
+  useLayoutEffect(() => {
     registerGsap();
     const el = ref.current;
     if (!el) return;
 
-    if (prefersReducedMotion()) {
+    if (prefersReducedMotion() || playedRef.current) {
       playedRef.current = true;
       return;
     }
@@ -39,6 +47,7 @@ export const useLineReveal = (
     let split: SplitText | null = null;
     let tween: gsap.core.Tween | null = null;
     let io: IntersectionObserver | null = null;
+    let mountTimer: number | null = null;
 
     const showFinal = (lines: Element[]) => {
       gsap.set(lines, { yPercent: 0, clearProps: "transform" });
@@ -75,7 +84,7 @@ export const useLineReveal = (
         }
 
         if (mountDelay != null) {
-          window.setTimeout(() => play(self.lines), mountDelay);
+          mountTimer = window.setTimeout(() => play(self.lines), mountDelay);
           return;
         }
 
@@ -108,8 +117,9 @@ export const useLineReveal = (
     return () => {
       unregister();
       io?.disconnect();
+      if (mountTimer != null) window.clearTimeout(mountTimer);
       tween?.kill();
       split?.revert();
     };
-  }, [ref, duration, stagger, ease, mountDelay]);
+  }, [ref, language, duration, stagger, ease, mountDelay]);
 };

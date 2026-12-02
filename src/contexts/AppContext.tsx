@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, ReactNode, useCallback } from 'react';
 import { Language } from '@/lib/translations';
 
 /** Bumped key so old English localStorage prefs don't override Arabic default */
@@ -25,6 +25,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     });
 
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const firstLanguageRun = useRef(true);
 
     const isRTL = language === 'ar';
 
@@ -47,10 +48,14 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         if (!document.documentElement.dataset.surface) {
             document.documentElement.dataset.surface = 'dark';
         }
-        // Recalculate pins / marquees after dir flip (gated idle refresh)
-        window.setTimeout(() => {
-            void import('@/lib/refreshScroll').then((m) => m.refreshScrollTriggers());
-        }, 80);
+        // One guarded ScrollTrigger refresh after a language switch (line lengths, pins and positions
+        // change). Not on first mount: lib/preload.ts owns the load-time refresh.
+        if (!firstLanguageRun.current) {
+            window.setTimeout(() => {
+                void import('@/lib/refreshScroll').then((m) => m.refreshScrollTriggers());
+            }, 80);
+        }
+        firstLanguageRun.current = false;
     }, [language, isRTL]);
 
     // Close menu on scroll

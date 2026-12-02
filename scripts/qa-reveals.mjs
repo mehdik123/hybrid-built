@@ -128,7 +128,7 @@ const scrollPage = async (page) => {
 
 let failed = false;
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch({ headless: true }));
 for (const vp of VIEWPORTS) {
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
   await page.goto(BASE, { waitUntil: "networkidle", timeout: 120000 });
@@ -159,6 +159,26 @@ for (const vp of VIEWPORTS) {
     }
   } else {
     console.log(`PASS ${vp.name} (${vp.width}x${vp.height}): all h1/h2/h3/p visible`);
+  }
+  // Right after language switches (EN > FR > AR > EN) nothing may be re-hidden.
+  for (const [label, name] of [["Français", "fr"], ["العربية", "ar"], ["English", "en"]]) {
+    await page.evaluate((l) => {
+      const b = [...document.querySelectorAll(`button[aria-label="${l}"]`)].find((x) => x.getBoundingClientRect().width > 0);
+      if (b) b.click();
+    }, label);
+    await page.waitForTimeout(300);
+    const right = await page.evaluate(checkHidden);
+    await scrollPage(page);
+    const later = await page.evaluate(checkHidden);
+    for (const [when, list] of [["right after switch", right], ["after scroll", later]]) {
+      if (list.length) {
+        failed = true;
+        console.error(`FAIL ${vp.name} -> ${name} ${when}: ${list.length} hidden text node(s)`);
+        for (const b of list.slice(0, 10)) console.error(`  - <${b.tag}> [${b.where}] opacity=${b.opacity} "${b.text}"`);
+      } else {
+        console.log(`PASS ${vp.name} -> ${name} ${when}`);
+      }
+    }
   }
   await page.close();
 }

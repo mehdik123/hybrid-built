@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { translations } from "@/lib/translations";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
@@ -367,7 +368,7 @@ const ResultsSlider = () => {
       <div className="container-tight mb-8 md:mb-12 flex items-end justify-between gap-4">
         <div className={cn(isRTL && "text-right")}>
           <p className="eyebrow text-paper/60 mb-4">{t.eyebrow[language]}</p>
-          <h2 ref={titleRef} className="text-display-xl text-paper max-w-3xl">
+          <h2 key={language} ref={titleRef} className="text-display-xl text-paper max-w-3xl">
             {t.title[language]}
           </h2>
         </div>
@@ -376,7 +377,7 @@ const ResultsSlider = () => {
             type="button"
             onClick={() => nudge(-1)}
             className="h-11 w-11 rounded-full border border-paper/30 text-paper flex items-center justify-center transition-colors hover:bg-paper hover:text-ink"
-            aria-label="Previous"
+            aria-label={translations.ui.previous[language]}
           >
             {isRTL ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
@@ -384,7 +385,7 @@ const ResultsSlider = () => {
             type="button"
             onClick={() => nudge(1)}
             className="h-11 w-11 rounded-full border border-paper/30 text-paper flex items-center justify-center transition-colors hover:bg-paper hover:text-ink"
-            aria-label="Next"
+            aria-label={translations.ui.next[language]}
           >
             {isRTL ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
           </button>
