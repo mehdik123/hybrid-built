@@ -352,7 +352,7 @@ const ResultsSlider = () => {
       id="proof"
       ref={sectionRef}
       data-nav-theme="dark"
-      className="surface-ink relative overflow-hidden md:cursor-none cursor-auto pt-[var(--section-pad,clamp(3.5rem,8vw,6.5rem))] pb-16"
+      className="surface-ink relative overflow-hidden md:cursor-none cursor-auto section-padding"
     >
       {!isTouchDevice() ? (
         <div
@@ -375,7 +375,7 @@ const ResultsSlider = () => {
           <button
             type="button"
             onClick={() => nudge(-1)}
-            className="h-11 w-11 rounded-full border border-paper/30 text-paper flex items-center justify-center"
+            className="h-11 w-11 rounded-full border border-paper/30 text-paper flex items-center justify-center transition-colors hover:bg-paper hover:text-ink"
             aria-label="Previous"
           >
             {isRTL ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
@@ -383,7 +383,7 @@ const ResultsSlider = () => {
           <button
             type="button"
             onClick={() => nudge(1)}
-            className="h-11 w-11 rounded-full border border-paper/30 text-paper flex items-center justify-center"
+            className="h-11 w-11 rounded-full border border-paper/30 text-paper flex items-center justify-center transition-colors hover:bg-paper hover:text-ink"
             aria-label="Next"
           >
             {isRTL ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}

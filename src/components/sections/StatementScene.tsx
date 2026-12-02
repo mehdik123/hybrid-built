@@ -334,10 +334,9 @@ const StatementScene = () => {
     <section
       ref={rootRef}
       data-nav-theme="light"
-      className="surface-paper relative"
-      style={{ paddingTop: "calc(var(--header-offset, 72px) + 32px)" }}
+      className="surface-paper relative section-padding"
     >
-      <div className="container-tight px-[clamp(1.25rem,4vw,3.5rem)] text-center pb-8 md:pb-10">
+      <div className="container-tight text-center pb-8 md:pb-10">
         <h2 ref={titleRef} className="text-display-xl text-ink mx-auto max-w-4xl">
           {copy.title[language]}
         </h2>
@@ -550,7 +549,6 @@ const StatementScene = () => {
         </div>
       )}
 
-      <div className="h-24" aria-hidden />
     </section>
   );
 };

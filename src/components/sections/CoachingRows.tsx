@@ -26,9 +26,9 @@ const CoachingRows = () => {
     <section
       id="offer"
       data-nav-theme="dark"
-      className="surface-ink border-t border-line-dark"
+      className="surface-ink border-t border-line-dark section-padding"
     >
-      <div className="container-tight px-[clamp(1.25rem,4vw,3.5rem)] py-12 md:py-14 md:max-h-[900px]">
+      <div className="container-tight">
         <div className="grid lg:grid-cols-[0.9fr_1.2fr] gap-8 lg:gap-14 items-start">
           <div
             className={cn(
@@ -116,7 +116,7 @@ const AccordionRow = ({
         )}
       >
         <span>{title}</span>
-        <span className="text-crimson-ui text-lg leading-none">{open ? "-" : "+"}</span>
+        <span className="text-paper text-lg leading-none">{open ? "-" : "+"}</span>
       </button>
       <div ref={contentRef} className="overflow-hidden h-0 opacity-0">
         <p className={cn("text-body-s text-paper/60 pb-4", isRTL && "text-right")}>{body}</p>

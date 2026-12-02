@@ -32,9 +32,9 @@ const StatsCards = () => {
     <section
       ref={rootRef}
       data-nav-theme="dark"
-      className="surface-ink border-t border-line-dark"
+      className="surface-ink border-t border-line-dark section-padding"
     >
-      <div className="container-tight px-[clamp(1.25rem,4vw,3.5rem)] py-[80px] md:py-[90px]">
+      <div className="container-tight">
         <div
           className={cn(
             "grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6 items-center text-center",

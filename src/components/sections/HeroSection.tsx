@@ -183,26 +183,28 @@ const HeroSection = () => {
         </div>
       </div>
 
-      <div ref={frameRef} className="hx-frame">
-        <div ref={frameInRef} className="hx-frame-in">
-          <SmartImage src={heroPosterSrc} alt="" width={1080} height={1920} priority className="hx-media" />
-          <LazyVideo
-            ref={videoRef}
-            className="hx-media"
-            src={heroVideoSrc}
-            poster={heroPosterSrc}
-            muted
-            loop
-            playsInline
-            eager
-          />
+      <div className="hx-stage">
+        <div ref={frameRef} className="hx-frame">
+          <div ref={frameInRef} className="hx-frame-in">
+            <SmartImage src={heroPosterSrc} alt="" width={1080} height={1920} priority className="hx-media" />
+            <LazyVideo
+              ref={videoRef}
+              className="hx-media"
+              src={heroVideoSrc}
+              poster={heroPosterSrc}
+              muted
+              loop
+              playsInline
+              eager
+            />
+          </div>
         </div>
-      </div>
 
-      <div ref={wordRef} className="hx-wm" aria-hidden="true">
-        <span ref={wordInnerRef} className="hx-wm-text">
-          UNBREAKABLES
-        </span>
+        <div ref={wordRef} className="hx-wm" aria-hidden="true">
+          <span ref={wordInnerRef} className="hx-wm-text">
+            UNBREAKABLES
+          </span>
+        </div>
       </div>
     </section>
   );

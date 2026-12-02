@@ -53,7 +53,7 @@ const MyStorySection = () => {
     <section
       ref={rootRef}
       data-nav-theme="red"
-      className="surface-crimson relative overflow-hidden pt-16 md:pt-20 pb-[clamp(4.5rem,16vw,9rem)] px-[clamp(1.25rem,4vw,3.5rem)]"
+      className="surface-crimson relative overflow-hidden section-padding px-[clamp(1.25rem,4vw,3.5rem)]"
     >
       <p
         ref={nameRef}

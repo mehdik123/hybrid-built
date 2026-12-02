@@ -278,7 +278,7 @@ const Header = ({ variant }: HeaderProps) => {
                 type="button"
                 onClick={() => (isMenuOpen ? closeMenu() : setIsMenuOpen(true))}
                 className={cn(
-                  "relative z-[91] font-label text-[11px] uppercase tracking-[0.16em] px-3 py-2 rounded-pill border transition-colors md:hidden",
+                  "relative z-[91] font-label text-[11px] uppercase tracking-[0.16em] px-3 py-2 rounded-pill border transition-colors hover:bg-paper hover:text-ink md:hidden",
                   onPaper
                     ? "border-ink/20 text-ink"
                     : "border-paper/40 text-paper bg-ink/45"
@@ -322,7 +322,7 @@ const Header = ({ variant }: HeaderProps) => {
                   <span className="overflow-hidden block">
                     <span
                       data-menu-link
-                      className="text-display-xl text-paper hover:text-crimson-ui transition-colors block py-1"
+                      className="text-display-xl text-paper hover:text-paper/60 transition-colors block py-1"
                     >
                       {link.label}
                     </span>

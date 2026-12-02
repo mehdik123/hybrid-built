@@ -31,7 +31,7 @@ const MarqueeBand = () => {
         {items.map((i) => (
           <span key={i} className="flex items-center gap-8 shrink-0">
             <span className="text-marquee text-paper whitespace-nowrap">{text}</span>
-            <span className="h-[3px] w-10 bg-crimson shrink-0" aria-hidden />
+            <span className="h-[3px] w-10 bg-paper/40 shrink-0" aria-hidden />
           </span>
         ))}
       </div>

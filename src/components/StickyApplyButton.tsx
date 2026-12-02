@@ -27,7 +27,9 @@ const StickyApplyButton = () => {
 
     const zoneOk = () => {
       const y = window.scrollY;
-      const nearTop = y < window.innerHeight * 0.7;
+      // Hidden for as long as any part of the hero (headline + CTA) is on screen
+      const heroEl = document.querySelector<HTMLElement>("section.hx");
+      const nearTop = heroEl ? heroEl.getBoundingClientRect().bottom > 80 : y < window.innerHeight * 0.95;
       const finalEl = document.querySelector<HTMLElement>("#final-cta");
       const footerEl = document.querySelector("footer");
       const storyEl = document.querySelector<HTMLElement>("#video-testimonial");

@@ -19,9 +19,9 @@
     --grain-opacity-dark: 0.12;
 
     /* Type families — swap --font-display to PP Formula Condensed when licensed */
-    --font-display: "Saira Condensed", ui-sans-serif, sans-serif;
+    --font-display: "Saira Condensed", "Saira Condensed Fallback", ui-sans-serif, sans-serif;
     --font-display-ar: "Cairo", ui-sans-serif, sans-serif;
-    --font-body: "Inter", ui-sans-serif, sans-serif;
+    --font-body: "Inter", "Inter Fallback", ui-sans-serif, sans-serif;
     --font-body-ar: "Cairo", ui-sans-serif, sans-serif;
     --font-label: "Space Grotesk", ui-sans-serif, sans-serif;
 
@@ -55,7 +55,7 @@
     --inset-frame: 16px;
     --inset-frame-mobile: 10px;
     --radius-media-mobile: 14px;
-    --section-pad-y: clamp(96px, 12vw, 200px);
+    --section-pad-y: clamp(96px, 12vw, 180px);
     --header-offset: 72px;
     --content-max: 1240px;
     --text-col-max: 44ch;
@@ -733,6 +733,14 @@
   line-height: 1.25;
   font-size: clamp(34px, min(3.9vw, 5.6cqw, 8.2vh), 68px);
 }
+/* French lines run ~10% wider, so the headline fit is tightened to keep two lines */
+@media (min-width: 768px) {
+@media (min-width: 768px) {
+  html[lang="fr"] .hx-h1 {
+    font-size: clamp(44px, min(5vw, 6.5cqw, 9.4vh), 88px);
+  }
+}
+}
 .hx-cta {
   align-self: start;
 }
@@ -808,4 +816,21 @@ html[data-stage="video"] .site-crosshair {
 .scene-pinned .scene-tile,
 .scene-pinned .scene-portrait {
   will-change: transform;
+}
+
+/* One vertical rhythm for every section: 96-180px on desktop, 72px on mobile */
+@media (max-width: 767px) {
+  :root {
+    --section-pad-y: 72px;
+  }
+}
+
+/* Keyboard focus: every link and control gets a visible ring (:where keeps specificity at zero) */
+:where(a[href], button, summary, select, input, textarea, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
+.surface-paper :where(a[href], button, summary, select, input, textarea, [role="button"]):focus-visible,
+[data-nav-theme="light"] :where(a[href], button, summary, select, input, textarea, [role="button"]):focus-visible {
+  outline-color: var(--ink);
 }

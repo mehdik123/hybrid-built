@@ -17,7 +17,7 @@ const FAQSection = () => {
     <section
       id="faq"
       data-nav-theme="light"
-      className="surface-paper py-12 md:py-16 px-[clamp(1.25rem,4vw,3.5rem)]"
+      className="surface-paper section-padding px-[clamp(1.25rem,4vw,3.5rem)]"
     >
       <div className="container-tight grid lg:grid-cols-[0.9fr_1.2fr] gap-10 lg:gap-16 items-start">
         <div className={cn("lg:sticky lg:top-28", isRTL && "text-right")}>
@@ -102,7 +102,7 @@ const FaqRow = ({
         <span className="text-[clamp(16px,1.6vw,22px)] font-display uppercase leading-tight">
           {question}
         </span>
-        <span ref={iconRef} className="text-2xl leading-none text-crimson shrink-0" aria-hidden>
+        <span ref={iconRef} className="text-2xl leading-none text-ink shrink-0" aria-hidden>
           +
         </span>
       </button>

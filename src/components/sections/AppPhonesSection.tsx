@@ -189,7 +189,7 @@ const AppPhonesSection = () => {
         >
           {/* Text column */}
           <div className={cn("max-w-[490px]", isRTL && "text-right lg:mr-0 lg:ml-auto")}>
-            <p className="eyebrow text-crimson-ui mb-4">{copy.eyebrow[lang]}</p>
+            <p className="eyebrow text-paper/70 mb-4">{copy.eyebrow[lang]}</p>
             <h2 ref={titleRef} className="text-display-xl text-paper">
               {copy.title[lang]}
             </h2>

@@ -48,14 +48,14 @@ const QuizCard = ({ className, compact, helper }: QuizCardProps) => {
         <p className="font-label text-[13px] font-medium text-paper/85 tracking-[0.02em] mb-3">{helper}</p>
       ) : null}
       <div className="flex items-center justify-between gap-3 mb-3">
-        <p className="font-label text-[11px] uppercase tracking-[0.14em] text-crimson-ui">
+        <p className="font-label text-[11px] uppercase tracking-[0.14em] text-paper/70">
           {done
             ? quizCopy.summaryTitle[language]
             : quizCopy.stepLabel[language](Math.min(step, 3) + 1)}
         </p>
         <div className="h-[3px] flex-1 max-w-[140px] rounded-full bg-paper/10 overflow-hidden">
           <div
-            className="h-full bg-crimson-ui rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            className="h-full bg-paper rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
             style={{ width: `${progress}%` }}
           />
         </div>

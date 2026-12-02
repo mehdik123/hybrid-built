@@ -37,14 +37,14 @@ const EntryProductsSection = () => {
     <section
       id="products"
       data-nav-theme="light"
-      className="surface-paper border-t border-line-light text-ink py-12 md:py-14 px-[clamp(1.25rem,4vw,3.5rem)]"
+      className="surface-paper border-t border-line-light text-ink section-padding px-[clamp(1.25rem,4vw,3.5rem)]"
     >
       <div className="container-tight">
         <div
           ref={headRef}
           className={cn("max-w-4xl mb-8 md:mb-10", isRTL && "mr-0 ml-auto text-right")}
         >
-          <p className="eyebrow text-crimson mb-3">{t.eyebrow[language]}</p>
+          <p className="eyebrow text-ink/60 mb-3">{t.eyebrow[language]}</p>
           <h2 ref={titleRef} className="text-display-xl text-ink">{t.title[language]}</h2>
           <p className="text-lead mt-3">{t.lead[language]}</p>
         </div>
@@ -63,7 +63,8 @@ const EntryProductsSection = () => {
             >
               <Link
                 to="/hybrid-build"
-                className="group block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
+                aria-label={blueprint.title[language]}
+                className="group block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
               >
                 <img
                   data-clip-inner
@@ -125,7 +126,8 @@ const EntryProductsSection = () => {
                 href={SPLIT_FINDER_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
+                aria-label={split.title[language]}
+                className="group block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
               >
                 <img
                   data-clip-inner
