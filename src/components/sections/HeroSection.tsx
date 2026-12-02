@@ -1,42 +1,52 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+﻿import { useEffect, useRef } from "react";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
 import { quizCopy } from "@/content/quiz";
-import QuizCard from "@/components/QuizCard";
 import LazyVideo from "@/components/LazyVideo";
 import SmartImage from "@/components/SmartImage";
 import PillButton from "@/components/PillButton";
 import { useLineReveal } from "@/motion/useLineReveal";
 import { EXCLUSIVE_MEDIA_EVENT } from "@/motion/inView";
-import { useIsMobile } from "@/hooks/useMediaQuery";
-import { gsap, prefersReducedMotion } from "@/lib/gsap";
+import { gsap, SplitText, registerGsap, prefersReducedMotion } from "@/lib/gsap";
 import { ASSETS, IG_DM_URL } from "@/lib/constants";
-import { cn } from "@/lib/utils";
 
 const heroVideoSrc = "/hero-bg.mp4";
 const heroPosterSrc = ASSETS.heroPoster;
 
-/** "Sentence one. Sentence two." → two lines (also splits on the Arabic comma). */
+/** "Sentence one. Sentence two." → two lines (also splits after the Arabic comma). */
 const splitHeadline = (text: string): [string, string] => {
   const m = text.match(/^(.+?[.،,])\s+(.+)$/);
   return m ? [m[1], m[2]] : [text, ""];
 };
 
+/** Wrap the accent tail of a line in <em> (crimson, solid). */
+const withAccent = (line: string, accent: string) => {
+  const i = line.toLowerCase().lastIndexOf(accent.toLowerCase());
+  if (i < 0) return line;
+  return (
+    <>
+      {line.slice(0, i)}
+      <em>{line.slice(i)}</em>
+    </>
+  );
+};
+
 const HeroSection = () => {
   const { language, isRTL } = useLanguage();
   const t = landing.hero;
-  const isMobile = useIsMobile();
   const rootRef = useRef<HTMLElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const mediaRef = useRef<HTMLDivElement>(null);
+  const bandRef = useRef<HTMLDivElement>(null);
+  const eyebrowRef = useRef<HTMLParagraphElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
   const subRef = useRef<HTMLParagraphElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
-  const quizWrapRef = useRef<HTMLDivElement>(null);
-  const [quizOpen, setQuizOpen] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const frameInRef = useRef<HTMLDivElement>(null);
+  const wordRef = useRef<HTMLDivElement>(null);
+  const wordInnerRef = useRef<HTMLSpanElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
-  useLineReveal(headlineRef, { mountDelay: 100 });
+  useLineReveal(headlineRef, { mountDelay: 100, duration: 1, stagger: 0.08 });
 
   // Background video: muted autoplay, paused off screen or while another video owns playback
   useEffect(() => {
@@ -90,73 +100,95 @@ const HeroSection = () => {
     };
   }, []);
 
-  // Entrance: headline (line reveal), sub +0.15s, CTA row +0.25s, quiz +0.35s
+  // Entrance + scroll-out. Transform and opacity only.
   useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const media = mediaRef.current;
-    const tweens: gsap.core.Tween[] = [];
-    if (media) {
-      tweens.push(gsap.fromTo(media, { scale: 1.06 }, { scale: 1, duration: 5, ease: "power1.out" }));
-    }
-    const stagger: Array<[HTMLElement | null, number]> = [
-      [subRef.current, 0.25],
-      [ctaRef.current, 0.35],
-      [quizWrapRef.current, 0.45],
-    ];
-    stagger.forEach(([el, delay]) => {
-      if (!el) return;
-      tweens.push(
-        gsap.fromTo(
-          el,
-          { y: 24, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.8, ease: "power3.out", delay, clearProps: "transform" }
-        )
+    registerGsap();
+    const root = rootRef.current;
+    const band = bandRef.current;
+    const frame = frameRef.current;
+    const frameIn = frameInRef.current;
+    const word = wordRef.current;
+    const wordInner = wordInnerRef.current;
+    if (!root || !band || !frame || !frameIn || !word || !wordInner || prefersReducedMotion()) return;
+
+    const ctx = gsap.context(() => {
+      // Entrance
+      gsap.fromTo(
+        frame,
+        { scale: 0.96, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 1.1, ease: "expo.out", clearProps: "transform" }
       );
-    });
-    return () => tweens.forEach((tw) => tw.kill());
-  }, [isMobile]);
+      gsap.from(eyebrowRef.current, { y: 20, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.25 });
+      gsap.from(subRef.current, { y: 20, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.25 });
+      gsap.from(ctaRef.current, { y: 20, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.35 });
+
+      const split = SplitText.create(wordInner, { type: "chars", mask: "chars" });
+      gsap.fromTo(
+        split.chars,
+        { yPercent: 100 },
+        { yPercent: 0, duration: 1, ease: "power4.out", stagger: 0.03, delay: 0.5 }
+      );
+
+      // Scroll-out (no pin)
+      const sign = isRTL ? -1 : 1;
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: root,
+          start: "top top",
+          end: "bottom top",
+          scrub: 0.6,
+        },
+      });
+      tl.to(band, { yPercent: -30, opacity: 0.2 }, 0)
+        .to(frameIn, { scale: 1.06 }, 0)
+        .to(wordInner, { xPercent: -8 * sign }, 0);
+
+      return () => split.revert();
+    }, root);
+
+    return () => ctx.revert();
+  }, [isRTL]);
 
   const [lineA, lineB] = splitHeadline(t.headline[language]);
-  const applyLabel = quizCopy.apply[language];
-
-  const chip = (
-    <div className={cn("flex items-center gap-2.5", isRTL && "flex-row-reverse justify-end")}>
-      <span className="h-8 w-8 rounded-full border-2 border-ink bg-paper overflow-hidden flex items-center justify-center shrink-0">
-        <SmartImage src={ASSETS.logo} alt="" className="h-5 w-5 object-contain" width={20} height={20} />
-      </span>
-      <span className="font-label text-[13px] font-medium tracking-[0.08em] uppercase text-paper">
-        {quizCopy.socialProof[language]}
-      </span>
-    </div>
-  );
-
-  const headline = (
-    <h1
-      ref={headlineRef}
-      className={cn("hero-h1 text-paper", isMobile ? "hero-h1--mobile" : "hero-h1--desktop")}
-    >
-      <span className="block">{lineA}</span>
-      {lineB ? <span className="block">{lineB}</span> : null}
-    </h1>
-  );
+  const accent = t.accent[language];
 
   return (
-    <section ref={rootRef} data-nav-theme="dark" className="relative flex flex-col bg-ink">
-      <div
-        className={cn("inset-frame flex flex-col", isMobile ? "hero-frame--mobile" : "hero-frame--desktop")}
-      >
-        <div ref={mediaRef} className="absolute inset-0">
-          <SmartImage
-            src={heroPosterSrc}
-            alt=""
-            className="absolute inset-0 z-0 h-full w-full object-cover object-[center_20%]"
-            width={1080}
-            height={1920}
-            priority
-          />
+    <section ref={rootRef} data-nav-theme="dark" className="hx" aria-label={t.label[language]}>
+      <div ref={bandRef} className="hx-band">
+        <div className="hx-grid">
+          <div className="hx-title">
+            <p ref={eyebrowRef} className="eyebrow hx-eyebrow">
+              {t.eyebrow[language]}
+            </p>
+            <h1 ref={headlineRef} className="hx-h1">
+              <span className="hx-line">{withAccent(lineA, accent)}</span>
+              {lineB ? <span className="hx-line">{withAccent(lineB, accent)}</span> : null}
+            </h1>
+          </div>
+          <div className="hx-side">
+            <p ref={subRef} className="hx-sub text-lead">
+              {t.subhead[language]}
+            </p>
+            <div ref={ctaRef}>
+              <PillButton
+                href={IG_DM_URL}
+                label={quizCopy.apply[language]}
+                className="hx-cta"
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div ref={frameRef} className="hx-frame">
+        <div ref={frameInRef} className="hx-frame-in">
+          <SmartImage src={heroPosterSrc} alt="" width={1080} height={1920} priority className="hx-media" />
           <LazyVideo
             ref={videoRef}
-            className="absolute inset-0 z-[1] h-full w-full object-cover object-[center_20%]"
+            className="hx-media"
             src={heroVideoSrc}
             poster={heroPosterSrc}
             muted
@@ -165,99 +197,12 @@ const HeroSection = () => {
             eager
           />
         </div>
+      </div>
 
-        {isMobile ? (
-          <>
-            <div className="hero-scrim--mobile absolute inset-0 z-[2] pointer-events-none" aria-hidden />
-            <div className={cn("relative z-10 flex flex-1 flex-col px-4 pt-[88px] pb-4", isRTL && "text-right")}>
-              <div>
-                {headline}
-                <div className="mt-4">{chip}</div>
-              </div>
-
-              <div className="flex-1 min-h-8" aria-hidden />
-
-              <div className="flex flex-col gap-3">
-                {!quizOpen ? (
-                  <p ref={subRef} className="hero-sub text-paper/90 line-clamp-2">
-                    {t.subhead[language]}
-                  </p>
-                ) : null}
-                <div ref={ctaRef}>
-                  <PillButton
-                    href={IG_DM_URL}
-                    label={applyLabel}
-                    variant="ink"
-                    magnetic={false}
-                    className="w-full justify-center !bg-crimson !border-crimson !text-paper"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                </div>
-                <div ref={quizWrapRef} className="hero-quiz">
-                  {quizOpen ? (
-                    <QuizCard className="max-w-none w-full" compact />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setQuizOpen(true)}
-                      aria-expanded={quizOpen}
-                      className={cn(
-                        "w-full min-h-[48px] rounded-media border border-paper/15 bg-[rgba(10,10,10,0.82)] px-4 py-3",
-                        "flex items-center justify-between gap-3 font-label text-[13px] font-medium tracking-[0.02em] text-paper",
-                        isRTL && "flex-row-reverse text-right"
-                      )}
-                    >
-                      <span>{quizCopy.openRow[language]}</span>
-                      <ChevronDown className="h-4 w-4 shrink-0 text-crimson-ui" aria-hidden />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div
-              className={cn(
-                "absolute inset-0 z-[2] pointer-events-none",
-                isRTL ? "hero-scrim--side-rtl" : "hero-scrim--side"
-              )}
-              aria-hidden
-            />
-            <div className="hero-scrim--bottom absolute inset-0 z-[2] pointer-events-none" aria-hidden />
-
-            <div
-              className={cn("hero-copy absolute z-10 bottom-12", isRTL ? "right-8 text-right" : "left-8")}
-            >
-              {headline}
-              <p ref={subRef} className="hero-sub mt-5 text-paper/90 max-w-[52ch]">
-                {t.subhead[language]}
-              </p>
-              <div
-                ref={ctaRef}
-                className={cn("mt-6 flex items-center gap-5", isRTL && "flex-row-reverse justify-end")}
-              >
-                <PillButton
-                  href={IG_DM_URL}
-                  label={applyLabel}
-                  variant="ink"
-                  className="!bg-crimson !border-crimson !text-paper"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-                {chip}
-              </div>
-            </div>
-
-            <div
-              ref={quizWrapRef}
-              className={cn("absolute z-10 bottom-12 w-[380px]", isRTL ? "left-8" : "right-8")}
-            >
-              <QuizCard className="!max-w-none w-full" helper={quizCopy.underCard[language]} />
-            </div>
-          </>
-        )}
+      <div ref={wordRef} className="hx-wm" aria-hidden="true">
+        <span ref={wordInnerRef} className="hx-wm-text">
+          UNBREAKABLES
+        </span>
       </div>
     </section>
   );

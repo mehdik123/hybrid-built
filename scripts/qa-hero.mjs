@@ -1,6 +1,8 @@
 /**
- * Hero layout QA: no overlaps between headline / sub / CTA row / quiz / header at key viewports.
- * Usage: node scripts/qa-hero.mjs [baseUrl] [outDir] [langs=en,ar]
+ * Hero layout QA (Round 9): headline frames the video.
+ * Checks: no overlaps between header / eyebrow / h1 / sub / CTA, headline lines, wordmark centred on the frame's
+ * bottom edge, wordmark fits viewport width, frame fills the rest, no horizontal scroll.
+ * Usage: node scripts/qa-hero.mjs [baseUrl] [outDir] [langs=en,fr,ar]
  */
 import fs from "node:fs";
 import { chromium } from "playwright";
@@ -34,52 +36,55 @@ for (const lang of LANGS) {
     await ctx.addInitScript((l) => localStorage.setItem("hybrid-built-lang-v2", l), lang);
     const page = await ctx.newPage();
     await page.goto(BASE, { waitUntil: "networkidle", timeout: 120000 });
-    await page.waitForTimeout(1800);
+    await page.waitForTimeout(3200);
     const res = await page.evaluate(() => {
-      const hero = document.querySelector("main section");
-      const pick = (sel) => {
+      const hero = document.querySelector("section.hx");
+      const box = (sel) => {
         const el = hero.querySelector(sel);
         if (!el) return null;
         const r = el.getBoundingClientRect();
-        return { l: r.left, t: r.top, r: r.right, b: r.bottom };
+        if (r.width === 0 && r.height === 0) return null;
+        return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height };
       };
-      const h1 = pick("h1");
-      const sub = pick(".hero-sub");
-      const quiz = pick(".hero-quiz") || pick("[class*='w-[380px]']");
-      const cta = pick("a.btn-pill");
-      const headerEl = document.querySelector(".site-header");
-      const hr = headerEl?.getBoundingClientRect();
-      const header = hr ? { l: hr.left, t: hr.top, r: hr.right, b: hr.bottom } : null;
-      const frame = hero.firstElementChild.getBoundingClientRect();
-      const boxes = { h1, sub, cta, quiz, header };
+      const hdr = document.querySelector(".site-header")?.getBoundingClientRect();
+      const header = hdr ? { l: hdr.left, t: hdr.top, r: hdr.right, b: hdr.bottom } : null;
+      const boxes = {
+        header,
+        eyebrow: box(".hx-eyebrow"),
+        h1: box(".hx-h1"),
+        sub: box(".hx-sub"),
+        cta: box(".hx-cta"),
+      };
       const hit = (a, b) => a && b && a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
       const names = Object.keys(boxes);
       const overlaps = [];
       for (let i = 0; i < names.length; i++)
         for (let j = i + 1; j < names.length; j++)
-          if (hit(boxes[names[i]], boxes[names[j]])) overlaps.push(`${names[i]}×${names[j]}`);
-      const outside = ["h1", "sub", "cta", "quiz"].filter(
-        (k) => boxes[k] && (boxes[k].b > frame.bottom + 1 || boxes[k].r > frame.right + 1 || boxes[k].l < frame.left - 1)
-      );
-      const subLines = (() => {
-        const el = hero.querySelector(".hero-sub");
-        if (!el) return 0;
-        const lh = parseFloat(getComputedStyle(el).lineHeight);
-        return Math.round(el.getBoundingClientRect().height / lh);
-      })();
-      const h1Lines = (() => {
-        const el = hero.querySelector("h1");
-        const lh = parseFloat(getComputedStyle(el).lineHeight);
-        return Math.round(el.getBoundingClientRect().height / lh);
-      })();
+          if (hit(boxes[names[i]], boxes[names[j]])) overlaps.push(`${names[i]}x${names[j]}`);
+      const frame = box(".hx-frame");
+      const wm = box(".hx-wm-text");
+      const h1el = hero.querySelector(".hx-h1");
+      const lh = parseFloat(getComputedStyle(h1el).lineHeight);
+      const h1Lines = Math.round(boxes.h1.h / lh);
+      const sub = hero.querySelector(".hx-sub");
+      const subLh = parseFloat(getComputedStyle(sub).lineHeight);
+      const subLines = boxes.sub ? Math.round(boxes.sub.h / subLh) : 0;
+      const wmMid = wm ? (wm.t + wm.b) / 2 : 0;
       return {
         overlaps: overlaps.join(",") || "none",
-        outside: outside.join(",") || "none",
-        h1Px: Math.round(parseFloat(getComputedStyle(hero.querySelector("h1")).fontSize)),
+        heroH: Math.round(hero.getBoundingClientRect().height),
+        vh: innerHeight,
+        h1Px: Math.round(parseFloat(getComputedStyle(h1el).fontSize)),
         h1Lines,
         subLines,
-        h1Bottom: h1 ? Math.round(frame.bottom - h1.b) : null,
-        wordmark: !!Array.from(document.querySelectorAll("p")).find((p) => p.textContent.trim() === "UNBREAKABLES"),
+        ctaW: boxes.cta ? Math.round(boxes.cta.w) : 0,
+        frameH: frame ? Math.round(frame.h) : 0,
+        frameBottom: frame ? Math.round(frame.b) : 0,
+        wmMidOffset: wm && frame ? Math.round(wmMid - frame.b) : null,
+        wmFits: wm ? wm.l >= -1 && wm.r <= innerWidth + 1 : null,
+        wmWidth: wm ? Math.round(wm.w) : 0,
+        hScroll: document.documentElement.scrollWidth > innerWidth + 1,
+        ctaToVideoGap: boxes.cta && frame ? Math.round(frame.t - boxes.cta.b) : null,
       };
     });
     rows.push({ lang, vp: `${w}x${h}`, ...res });

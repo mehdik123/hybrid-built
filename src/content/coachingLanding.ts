@@ -11,6 +11,17 @@ const rawLanding = {
       ar: "ONLINE COACHING مع المهدي",
       fr: "ONLINE COACHING AVEC MEHDI",
     } as Localized,
+    eyebrow: {
+      en: "1-ON-1 ONLINE COACHING",
+      ar: "ONLINE COACHING 1-ON-1",
+      fr: "COACHING EN LIGNE 1-ON-1",
+    } as Localized,
+    /** Tail of the headline set in crimson (matched case-insensitively). */
+    accent: {
+      en: "fall behind.",
+      ar: "صحتك وجسمك.",
+      fr: "derrière.",
+    } as Localized,
     label: {
       en: "Online coaching by El Mehdi Kamal",
       ar: "Online coaching مع المهدي كمال",
