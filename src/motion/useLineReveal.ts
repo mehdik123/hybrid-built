@@ -13,12 +13,14 @@ type LineRevealOpts = {
 
 /**
  * Masked line reveal via IntersectionObserver (not ScrollTrigger).
- * If already past the viewport bottom on mount → final state instantly.
+ *
+ * Below-the-fold headings are NOT split on initial mount — they stay plain text until they come
+ * within 250px of the viewport, eliminating 8 synchronous SplitText layout passes during load.
+ * If already on screen or above when observed → left plain & visible immediately.
  *
  * Language switches: the target element carries key={language}, so React mounts a fresh node and
  * this effect re-runs on it. The split is reverted in the cleanup (before the old node goes), and a
- * heading that has already been revealed is left as plain, visible text with no animation. Only a
- * heading still below the viewport gets a new split and keeps its scroll reveal.
+ * heading that has already been revealed stays plain, visible text with no animation.
  */
 export const useLineReveal = (
   ref: RefObject<HTMLElement | null>,
@@ -33,7 +35,6 @@ export const useLineReveal = (
   const { language } = useLanguage();
   const playedRef = useRef(false);
 
-  // Layout effect: the split exists before the first paint, so there is no flash of unsplit text.
   useLayoutEffect(() => {
     registerGsap();
     const el = ref.current;
@@ -46,11 +47,12 @@ export const useLineReveal = (
 
     let split: SplitText | null = null;
     let tween: gsap.core.Tween | null = null;
-    let io: IntersectionObserver | null = null;
+    let prepIo: IntersectionObserver | null = null;
+    let revealIo: IntersectionObserver | null = null;
     let mountTimer: number | null = null;
 
     const showFinal = (lines: Element[]) => {
-      gsap.set(lines, { yPercent: 0, clearProps: "transform" });
+      if (lines.length) gsap.set(lines, { yPercent: 0, clearProps: "transform" });
       playedRef.current = true;
     };
 
@@ -64,59 +66,74 @@ export const useLineReveal = (
       );
     };
 
-    const alreadyPast = () => el.getBoundingClientRect().top < window.innerHeight;
+    const armSplit = () => {
+      if (playedRef.current || split) return;
+      split = SplitText.create(el, {
+        type: "lines",
+        mask: "lines",
+        autoSplit: false,
+      });
+      const lines = split.lines;
+      if (!lines.length) {
+        playedRef.current = true;
+        return;
+      }
+      if (mountDelay != null) {
+        gsap.set(lines, { yPercent: 110 });
+        mountTimer = window.setTimeout(() => play(lines), mountDelay);
+        return;
+      }
+      gsap.set(lines, { yPercent: 110 });
+      revealIo = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting && entry.boundingClientRect.top >= window.innerHeight) return;
+          play(lines);
+          revealIo?.disconnect();
+        },
+        { rootMargin: "0px 0px -8% 0px", threshold: 0 }
+      );
+      revealIo.observe(el);
+    };
 
-    split = SplitText.create(el, {
-      type: "lines",
-      mask: "lines",
-      autoSplit: true,
-      onSplit: (self) => {
-        if (playedRef.current) {
-          showFinal(self.lines);
-          return;
-        }
-        // Hide only via JS, right before observing
-        gsap.set(self.lines, { yPercent: 110 });
-
-        if (alreadyPast() && mountDelay == null) {
-          showFinal(self.lines);
-          return;
-        }
-
-        if (mountDelay != null) {
-          mountTimer = window.setTimeout(() => play(self.lines), mountDelay);
-          return;
-        }
-
-        io?.disconnect();
-        io = new IntersectionObserver(
-          ([entry]) => {
-            if (!entry.isIntersecting) return;
-            play(self.lines);
-            io?.disconnect();
-          },
-          { rootMargin: "0px 0px -12% 0px", threshold: 0 }
-        );
-        io.observe(el);
-      },
-    });
+    if (mountDelay != null) {
+      armSplit();
+    } else {
+      // Wait until the heading is within 250px of the viewport before splitting DOM lines.
+      prepIo = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting && entry.boundingClientRect.top >= window.innerHeight + 250) {
+            return;
+          }
+          prepIo?.disconnect();
+          // Already on screen or scrolled past -> stay plain and visible, no split needed.
+          if (entry.boundingClientRect.top < window.innerHeight * 0.92) {
+            playedRef.current = true;
+            return;
+          }
+          armSplit();
+        },
+        { rootMargin: "0px 0px 250px 0px", threshold: 0 }
+      );
+      prepIo.observe(el);
+    }
 
     const unregister = registerReveal({
       el,
       played: () => playedRef.current,
       complete: () => {
         if (playedRef.current) return;
-        const lines = (split as SplitText | null)?.lines ?? [];
-        if (lines.length) showFinal(lines);
-        else playedRef.current = true;
+        const lines = split?.lines ?? [];
+        showFinal(lines);
         tween?.progress(1);
-        io?.disconnect();
+        prepIo?.disconnect();
+        revealIo?.disconnect();
       },
     });
 
     return () => {
       unregister();
-      io?.disconnect();
+      prepIo?.disconnect();
+      revealIo?.disconnect();
       if (mountTimer != null) window.clearTimeout(mountTimer);
       tween?.kill();
       split?.revert();

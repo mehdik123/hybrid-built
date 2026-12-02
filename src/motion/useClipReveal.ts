@@ -27,7 +27,7 @@ export const useClipReveal = (
     if (!el) return;
     const media = el.querySelector(inner) as HTMLElement | null;
 
-    if (prefersReducedMotion()) {
+    if (prefersReducedMotion() || playedRef.current) {
       gsap.set(el, { clipPath: `inset(0% 0 0 0 round ${radius}px)`, opacity: 1 });
       if (media) gsap.set(media, { scale: 1 });
       playedRef.current = true;
@@ -36,6 +36,7 @@ export const useClipReveal = (
 
     let tl: gsap.core.Timeline | null = null;
     let io: IntersectionObserver | null = null;
+    let armed = false;
 
     const showFinal = () => {
       gsap.set(el, { clipPath: `inset(0% 0 0 0 round ${radius}px)`, clearProps: "willChange" });
@@ -51,31 +52,42 @@ export const useClipReveal = (
         clipPath: `inset(0% 0 0 0 round ${radius}px)`,
         duration,
         ease,
+        clearProps: "willChange",
       });
       if (media) {
         tl.to(media, { scale: 1, duration, ease }, 0);
       }
     };
 
-    if (el.getBoundingClientRect().top < window.innerHeight) {
-      showFinal();
-    } else {
-      gsap.set(el, {
-        clipPath: `inset(100% 0 0 0 round ${radius}px)`,
-        willChange: "clip-path",
-      });
-      if (media) gsap.set(media, { scale: 1.25, transformOrigin: "center center" });
-      // Opens while the block is still below the fold, so media is never blank on screen
-      io = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry.isIntersecting) return;
+    // Opens while the block is still 25% below the fold; IO avoids synchronous reflow on mount.
+    io = new IntersectionObserver(
+      ([entry]) => {
+        if (playedRef.current) {
+          io?.disconnect();
+          return;
+        }
+        if (!armed) {
+          armed = true;
+          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
+            showFinal();
+            io?.disconnect();
+            return;
+          }
+          gsap.set(el, {
+            clipPath: `inset(100% 0 0 0 round ${radius}px)`,
+            willChange: "clip-path",
+          });
+          if (media) gsap.set(media, { scale: 1.25, transformOrigin: "center center" });
+          return;
+        }
+        if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight * 1.25) {
           play();
           io?.disconnect();
-        },
-        { rootMargin: "0px 0px 25% 0px", threshold: 0 }
-      );
-      io.observe(el);
-    }
+        }
+      },
+      { rootMargin: "0px 0px 25% 0px", threshold: 0 }
+    );
+    io.observe(el);
 
     const unregister = registerReveal({
       el,

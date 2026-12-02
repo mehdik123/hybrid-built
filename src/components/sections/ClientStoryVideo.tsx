@@ -161,7 +161,7 @@ const ClientStoryVideo = () => {
         trigger: stage,
         pin: true,
         start: "top top",
-        end: "+=150%",
+        end: "+=115%",
         scrub: 0.6,
         anticipatePin: 1,
         refreshPriority: 2,
@@ -277,7 +277,7 @@ const ClientStoryVideo = () => {
             className="absolute inset-0 h-full w-full object-cover opacity-0"
             width={1600}
             height={900}
-            loading="eager"
+            loading="lazy"
             decoding="async"
           />
         ) : null}

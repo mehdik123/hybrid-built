@@ -58,15 +58,15 @@ const Coaching = () => {
         <ResultsSlider />
         <ClientStoryVideo />
         <StatementScene />
-        <CoachingRows />
-        <AppPhonesSection />
-        <EntryProductsSection />
-        <StatsCards />
-        <MarqueeBand />
-        <MyStorySection />
-        <FAQSection />
-        <FinalCTASection />
-        <Footer />
+        <div className="cv-auto"><CoachingRows /></div>
+        <div className="cv-auto"><AppPhonesSection /></div>
+        <div className="cv-auto"><EntryProductsSection /></div>
+        <div className="cv-auto"><StatsCards /></div>
+        <div className="cv-auto"><MarqueeBand /></div>
+        <div className="cv-auto"><MyStorySection /></div>
+        <div className="cv-auto"><FAQSection /></div>
+        <div className="cv-auto"><FinalCTASection /></div>
+        <div className="cv-auto"><Footer /></div>
         <StickyApplyButton />
       </main>
     </QuizProvider>

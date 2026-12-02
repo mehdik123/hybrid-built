@@ -4,7 +4,7 @@ import { refreshScrollTriggers } from "@/lib/refreshScroll";
 
 type Lang = "en" | "fr" | "ar";
 
-const BATCH = 6;
+const BATCH = 3;
 
 /** Held so decoded bitmaps stay reachable for the page lifetime. */
 const held: HTMLImageElement[] = [];
@@ -12,7 +12,7 @@ let imagesStarted = false;
 let refreshed = false;
 let imagesDone = false;
 
-export const PRELOAD_DONE_EVENT = 'hb:images-preloaded';
+export const PRELOAD_DONE_EVENT = "hb:images-preloaded";
 export const imagesPreloaded = () => imagesDone;
 
 const imageUrls = (): string[] => {
@@ -47,14 +47,13 @@ const loadOne = (url: string) =>
     img.decoding = "async";
     img.src = url;
     held.push(img);
-    // decode() resolves once the bitmap is ready; a failure must never block the queue.
     img.decode().then(
       () => resolve(),
       () => resolve()
     );
   });
 
-const yieldToMain = () => new Promise<void>((r) => window.setTimeout(r, 0));
+const yieldToMain = (ms = 40) => new Promise<void>((r) => window.setTimeout(r, ms));
 
 export const preloadFonts = (lang: Lang) => {
   const fonts = document.fonts;
@@ -71,7 +70,7 @@ export const preloadFonts = (lang: Lang) => {
   return Promise.all(specs.map((s) => fonts.load(s).catch(() => []))).then(() => undefined);
 };
 
-/** One ScrollTrigger refresh, once, after fonts and the first batch have landed. */
+/** One ScrollTrigger refresh, once, after fonts have landed. */
 const refreshOnce = () => {
   if (refreshed) return;
   refreshed = true;
@@ -79,33 +78,44 @@ const refreshOnce = () => {
 };
 
 /**
- * After the hero has painted: fonts for the active language, then every image on the page in
- * batches of 6 (new Image + decode), so sections are decoded before they scroll into view.
+ * Fonts load immediately for the active language.
+ * Below-the-fold image preloading starts on first user scroll/pointer interaction or after idle,
+ * in small batches of 3 with main-thread yields so initial load and LCP stay uncontested.
  */
 export const preloadEverything = (lang: Lang) => {
   const fontsDone = preloadFonts(lang);
+  void fontsDone.then(() => refreshOnce());
+
   if (imagesStarted) return;
   imagesStarted = true;
 
+  let kicked = false;
   const run = async () => {
+    if (kicked) return;
+    kicked = true;
+    window.removeEventListener("scroll", onInteract);
+    window.removeEventListener("pointerdown", onInteract);
     const urls = imageUrls();
     for (let i = 0; i < urls.length; i += BATCH) {
       await Promise.all(urls.slice(i, i + BATCH).map(loadOne));
-      if (i === 0) {
-        await fontsDone;
-        refreshOnce();
-      }
-      await yieldToMain();
+      await yieldToMain(40);
     }
     imagesDone = true;
     window.dispatchEvent(new Event(PRELOAD_DONE_EVENT));
   };
 
-  const start = () => void run();
-  const afterPaint = () => {
-    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(start, { timeout: 300 });
-    else window.setTimeout(start, 300);
+  const onInteract = () => {
+    void run();
   };
-  // Two frames: the hero is on screen before any of this competes with it.
-  requestAnimationFrame(() => requestAnimationFrame(afterPaint));
+  window.addEventListener("scroll", onInteract, { passive: true, once: true });
+  window.addEventListener("pointerdown", onInteract, { passive: true, once: true });
+
+  // Fallback for visitors who don't scroll right away: start after load settles.
+  window.setTimeout(() => {
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(() => void run(), { timeout: 2000 });
+    } else {
+      void run();
+    }
+  }, 3500);
 };

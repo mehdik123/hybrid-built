@@ -8,7 +8,6 @@ import { AppProvider } from "@/contexts/AppContext";
 import { SmoothScrollProvider } from "@/providers/SmoothScrollProvider";
 import GlobalEffects from "@/components/GlobalEffects";
 import Coaching from "./pages/Coaching";
-import "lenis/dist/lenis.css";
 
 const HybridBuild = lazy(() => import("./pages/HybridBuild"));
 const Products = lazy(() => import("./pages/Products"));

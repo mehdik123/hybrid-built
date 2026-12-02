@@ -18,13 +18,15 @@ export const useFadeUp = (ref: RefObject<HTMLElement | null>, opts: FadeUpOpts =
     const el = ref.current;
     if (!el) return;
 
-    if (prefersReducedMotion()) {
+    if (prefersReducedMotion() || playedRef.current) {
       playedRef.current = true;
       return;
     }
 
     let tween: gsap.core.Tween | null = null;
     let io: IntersectionObserver | null = null;
+    let mountTimer: number | null = null;
+    let armed = false;
 
     const showFinal = () => {
       gsap.set(el, { y: 0, opacity: 1, clearProps: "transform,opacity" });
@@ -37,24 +39,37 @@ export const useFadeUp = (ref: RefObject<HTMLElement | null>, opts: FadeUpOpts =
       tween = gsap.fromTo(
         el,
         { y, opacity: 0 },
-        { y: 0, opacity: 1, duration, ease }
+        { y: 0, opacity: 1, duration, ease, clearProps: "transform" }
       );
     };
 
-    if (el.getBoundingClientRect().top < window.innerHeight && mountDelay == null) {
-      showFinal();
-    } else if (mountDelay != null) {
+    if (mountDelay != null) {
       gsap.set(el, { y, opacity: 0 });
-      window.setTimeout(play, mountDelay);
+      mountTimer = window.setTimeout(play, mountDelay);
     } else {
-      gsap.set(el, { y, opacity: 0 });
+      // Use IntersectionObserver's boundingClientRect to avoid synchronous reflow at mount.
       io = new IntersectionObserver(
         ([entry]) => {
-          if (!entry.isIntersecting) return;
-          play();
-          io?.disconnect();
+          if (playedRef.current) {
+            io?.disconnect();
+            return;
+          }
+          if (!armed) {
+            armed = true;
+            if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
+              showFinal();
+              io?.disconnect();
+              return;
+            }
+            gsap.set(el, { y, opacity: 0 });
+            return;
+          }
+          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
+            play();
+            io?.disconnect();
+          }
         },
-        { rootMargin: "0px 0px -12% 0px", threshold: 0 }
+        { rootMargin: "0px 0px -8% 0px", threshold: 0 }
       );
       io.observe(el);
     }
@@ -73,6 +88,7 @@ export const useFadeUp = (ref: RefObject<HTMLElement | null>, opts: FadeUpOpts =
     return () => {
       unregister();
       io?.disconnect();
+      if (mountTimer != null) window.clearTimeout(mountTimer);
       tween?.kill();
     };
   }, [ref, y, duration, ease, mountDelay]);

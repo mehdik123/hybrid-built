@@ -36,7 +36,7 @@ const SmartImage = ({
       width={width}
       height={height}
       sizes={sizes}
-      loading="eager"
+      loading={priority ? "eager" : "lazy"}
       decoding="async"
       {...({ fetchpriority: priority ? "high" : "auto" } as Record<string, string>)}
       className={cn(className)}

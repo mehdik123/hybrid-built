@@ -88,25 +88,27 @@ const StatementScene = () => {
   const deckW = mobile ? 120 : 220;
   const deckH = mobile ? 165 : 300;
 
+  const langRef = useRef(language);
+  langRef.current = language;
+
   const setLineFontSize = (portraitW: number) => {
     const wrap = lineWrapRef.current;
     if (!wrap) return;
-    const chars = longestLineChars(copy.lineA[language], copy.lineB[language]);
+    const lang = langRef.current;
+    const chars = longestLineChars(copy.lineA[lang], copy.lineB[lang]);
     const fromWidth = portraitW / (chars * 0.52);
-    const displayXl =
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--text-display-xl")) ||
-      72;
-    // --text-display-xl is a clamp string — fall back to measured display size
-    const probe = document.createElement("span");
-    probe.className = "text-display-xl";
-    probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
-    probe.textContent = "X";
-    document.body.appendChild(probe);
-    const measured = parseFloat(getComputedStyle(probe).fontSize) || displayXl;
-    document.body.removeChild(probe);
-    const size = Math.min(measured, fromWidth);
+    // Matches --text-display-xl: clamp(2.5rem, 6vw, 5.5rem) -> 40px..88px without DOM probing
+    const maxDisplay = Math.min(88, Math.max(40, window.innerWidth * 0.06));
+    const size = Math.min(maxDisplay, fromWidth);
     wrap.style.setProperty("--scene-line-size", `${size}px`);
   };
+
+  useEffect(() => {
+    const portrait = portraitRef.current;
+    if (!portrait) return;
+    const w = portrait.clientWidth || Math.min(560, window.innerWidth * 0.86);
+    setLineFontSize(w);
+  }, [language, mobile]);
 
   useEffect(() => {
     registerGsap();
@@ -238,95 +240,87 @@ const StatementScene = () => {
       };
     };
 
-    let cancelled = false;
     let ctx: gsap.Context | null = null;
 
-    const build = () => {
-      if (cancelled) return;
-      measure();
-      ctx = gsap.context(() => {
-        gsap.set(lineWrap, { opacity: 0 });
+    measure();
+    ctx = gsap.context(() => {
+      gsap.set(lineWrap, { opacity: 0 });
 
-        gsap.fromTo(
-          wraps,
-          { opacity: 0, yPercent: 12 },
-          {
-            opacity: 1,
-            yPercent: 0,
-            duration: 0.7,
-            stagger: { each: 0.04, from: "random" },
-            ease: "power3.out",
-            scrollTrigger: { trigger: stage, start: "top 80%", once: true },
-          }
-        );
+      gsap.fromTo(
+        wraps,
+        { opacity: 0, yPercent: 12 },
+        {
+          opacity: 1,
+          yPercent: 0,
+          duration: 0.7,
+          stagger: { each: 0.04, from: "random" },
+          ease: "power3.out",
+          scrollTrigger: { trigger: stage, start: "top 80%", once: true },
+        }
+      );
 
-        const tl = gsap.timeline({
-          defaults: { ease: "power2.inOut" },
-          scrollTrigger: {
-            trigger: stage,
-            pin: true,
-            start: "top top",
-            end: mobile ? "+=110%" : "+=160%",
-            scrub: 0.8,
-            invalidateOnRefresh: true,
-            refreshPriority: 1,
-            onRefreshInit: measure,
-            onToggle: (self) => stage.classList.toggle("scene-pinned", self.isActive),
-          },
-        });
+      const tl = gsap.timeline({
+        defaults: { ease: "power2.inOut" },
+        scrollTrigger: {
+          trigger: stage,
+          pin: true,
+          start: "top top",
+          end: mobile ? "+=85%" : "+=120%",
+          scrub: 0.8,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          refreshPriority: 1,
+          onRefreshInit: measure,
+          onToggle: (self) => stage.classList.toggle("scene-pinned", self.isActive),
+        },
+      });
 
-        // Start state: every tile at its grid slot, the photo at deck size and invisible.
-        tl.set(tiles, { x: (i) => L.slots[i].x, y: (i) => L.slots[i].y, scale: () => L.s, rotation: 0 }, 0);
-        tl.set(portrait, { opacity: 0, scale: () => L.pScale }, 0);
+      // Start state: every tile at its grid slot, the photo at deck size and invisible.
+      tl.set(tiles, { x: (i) => L.slots[i].x, y: (i) => L.slots[i].y, scale: () => L.s, rotation: 0 }, 0);
+      tl.set(portrait, { opacity: 0, scale: () => L.pScale }, 0);
 
-        // 0.10–0.40 shuffle
-        tl.to(
-          tiles,
-          {
-            x: (i) => L.slots[i].x + shuffle[i].fx * L.stageW,
-            y: (i) => L.slots[i].y + shuffle[i].fy * L.stageW,
-            rotation: (i) => shuffle[i].rotation,
-            scale: (i) => L.s * shuffle[i].scale,
-            duration: 0.3,
-            stagger: { each: 0.008, from: "random" },
-          },
-          0.1
-        );
+      // 0.10–0.40 shuffle
+      tl.to(
+        tiles,
+        {
+          x: (i) => L.slots[i].x + shuffle[i].fx * L.stageW,
+          y: (i) => L.slots[i].y + shuffle[i].fy * L.stageW,
+          rotation: (i) => shuffle[i].rotation,
+          scale: (i) => L.s * shuffle[i].scale,
+          duration: 0.3,
+          stagger: { each: 0.008, from: "random" },
+        },
+        0.1
+      );
 
-        // 0.40–0.58 gather into one deck
-        tl.to(
-          tiles,
-          {
-            x: () => L.cx,
-            y: () => L.cy,
-            scale: 1,
-            rotation: (i) => gatherRot[i],
-            duration: 0.18,
-            stagger: { each: 0.008, from: "edges" },
-          },
-          0.4
-        );
+      // 0.40–0.58 gather into one deck
+      tl.to(
+        tiles,
+        {
+          x: () => L.cx,
+          y: () => L.cy,
+          scale: 1,
+          rotation: (i) => gatherRot[i],
+          duration: 0.18,
+          stagger: { each: 0.008, from: "edges" },
+        },
+        0.4
+      );
 
-        // 0.56–0.78 deck dissolves, photo grows from deck size
-        tl.to(tiles, { opacity: 0, duration: 0.2, stagger: { each: 0.008, from: "edges" } }, 0.56);
-        tl.to(portrait, { opacity: 1, scale: 1, duration: 0.22 }, 0.56);
+      // 0.56–0.78 deck dissolves, photo grows from deck size
+      tl.to(tiles, { opacity: 0, duration: 0.2, stagger: { each: 0.008, from: "edges" } }, 0.56);
+      tl.to(portrait, { opacity: 1, scale: 1, duration: 0.22 }, 0.56);
 
-        // 0.80 both lines of the statement appear together, in one beat
-        tl.to(lineWrap, { opacity: 1, duration: 0.07 }, 0.8);
-        tl.to({}, { duration: 0.03 }, 0.97);
-      }, stage);
-    };
-
-    // Build once, after every image in the scene has decoded.
-    const imgs = Array.from(stage.querySelectorAll("img"));
-    void Promise.all(imgs.map((img) => img.decode().catch(() => undefined))).then(build);
+      // 0.80 both lines of the statement appear together, in one beat
+      tl.to(lineWrap, { opacity: 1, duration: 0.07 }, 0.8);
+      tl.to({}, { duration: 0.03 }, 0.97);
+    }, stage);
 
     return () => {
-      cancelled = true;
       ctx?.revert();
       stage.classList.remove("scene-pinned");
     };
-  }, [mobile, language, tileMax, colCount, rowCount, reduced]);
+  }, [mobile, tileMax, colCount, rowCount, reduced]);
 
   return (
     <section
@@ -389,7 +383,7 @@ const StatementScene = () => {
                       width={220}
                       height={330}
                       className="h-full w-full object-cover"
-                      loading="eager"
+                      loading="lazy"
                       decoding="async"
                       draggable={false}
                       onError={(e) => {
@@ -416,7 +410,6 @@ const StatementScene = () => {
               className="h-full w-full object-cover"
               width={800}
               height={1000}
-              priority
             />
             <div
               className="pointer-events-none absolute inset-0"
@@ -471,7 +464,7 @@ const StatementScene = () => {
                     width={deckW}
                     height={deckH}
                     className="h-full w-full object-cover"
-                    loading="eager"
+                    loading="lazy"
                     decoding="async"
                     draggable={false}
                   />
@@ -492,7 +485,6 @@ const StatementScene = () => {
               className="h-full w-full object-cover"
               width={800}
               height={1000}
-              priority
             />
             <div
               className="pointer-events-none absolute inset-0"

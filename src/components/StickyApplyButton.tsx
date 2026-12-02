@@ -29,7 +29,7 @@ const StickyApplyButton = () => {
     <div className="fixed inset-x-0 bottom-0 z-50 md:hidden">
       <div
         className={cn(
-          "border-t border-paper/10 bg-ink/96 px-4 pt-3",
+          "border-t border-paper/10 bg-ink/95 px-4 pt-3",
           "flex items-center gap-3",
           isRTL && "flex-row-reverse"
         )}
