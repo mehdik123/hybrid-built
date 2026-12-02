@@ -35,7 +35,7 @@ for (const lang of LANGS) {
     });
     await ctx.addInitScript((l) => localStorage.setItem("hybrid-built-lang-v2", l), lang);
     const page = await ctx.newPage();
-    await page.goto(BASE, { waitUntil: "networkidle", timeout: 120000 });
+    await page.goto(BASE, { waitUntil: "load", timeout: 120000 });
     await page.waitForTimeout(3200);
     const res = await page.evaluate(() => {
       const hero = document.querySelector("section.hx");
