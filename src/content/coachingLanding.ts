@@ -115,10 +115,10 @@ const rawLanding = {
     before: { en: "Before", ar: "قبل", fr: "Avant" } as Localized,
     after: { en: "After", ar: "من بعد", fr: "Après" } as Localized,
     voice: {
-      tag: { en: "The coaching experience", ar: "من كلامهم", fr: "L’expérience coaching" } as Localized,
+      tag: { en: "The coaching experience", ar: "", fr: "L’expérience coaching" } as Localized,
       title: {
         en: "MY CLIENTS, IN THEIR WORDS",
-        ar: "كلامي على الزبناء، بكلماتهم",
+        ar: "شنو كايقولو الزبناء ديالنا",
         fr: "MES CLIENTS, AVEC LEURS MOTS",
       } as Localized,
       line: {
@@ -139,7 +139,7 @@ const rawLanding = {
     eyebrow: { en: "How it works", ar: "كيفاش غادي نخدمو", fr: "Comment ça marche" } as Localized,
     title: {
       en: "First your week. Then the plan.",
-      ar: "أول حاجة نفهم حياتك، ومن بعد نبنيو ليك البرنامج اللي كيناسبك.",
+      ar: "أول حاجة نفهم نفهم الوضع ديالك",
       fr: "On comprend ta situation. Ensuite on construit autour.",
     } as Localized,
     steps: [
