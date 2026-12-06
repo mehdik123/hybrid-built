@@ -166,7 +166,7 @@ const rawLanding = {
         title: { en: "Daily support on WhatsApp", ar: "كنتابعو معاك وكنعدلو كي خاصنا", fr: "Suivi quotidien sur WhatsApp" },
         body: {
           en: "We talk every day: how the session went, what felt hard, what to change. I reply. You are not training alone.",
-          ar: "كل يوم كنهدرو على WhatsApp: كيفاش دازت الحصة، شنو كان صعيب، وواش كاين شي حاجة ما خدامة معاك. إلا خاص البرنامج تعديل، كنديرو. وكل أسبوع كنراجعو الأوزان، بدائل الماكلة والأولويات، باش تبقى كتقدم ومتبقاش كتدور فالجيم بلا اتجاه.",
+          ar: "كل يوم كنهدرو على WhatsApp: كيفاش دازت الحصة، شنو كان صعيب، وواش كاين شي حاجة ما خداماش ليك. إلا خاص البرنامج تعديل، كنديرو. وكل أسبوع كنراجعو الأوزان، بدائل الماكلة والأولويات، باش تبقى كتقدم ومتبقاش كتدور فالجيم بلا اتجاه.",
           fr: "On parle tous les jours. Ressenti du training, ce qui bloque, ce qu’il faut changer. Tu n’es jamais seul.",
         },
       },
@@ -289,7 +289,7 @@ const rawLanding = {
     eyebrow: { en: "Digital products", ar: "خيارات أخرى", fr: "Produits digitaux" } as Localized,
     title: {
       en: "Not ready for coaching?",
-      ar: "مازال ما واجدش راسك للـ coaching؟ بدا بخطوة صغيرة.",
+      ar: "مازال ما واجدش للـ coaching؟ بدا بخطوة صغيرة.",
       fr: "Pas encore prêt pour le coaching ?",
     } as Localized,
     lead: {
