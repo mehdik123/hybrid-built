@@ -25,7 +25,7 @@ const VIEWPORTS = [
 ];
 
 const ALLOWED = [
-  "instagram", "tiktok", "pdf", "coaching", "hybrid build", "split finder", "el mehdi kamal", "mehdi kamal",
+  "instagram", "tiktok", "pdf", "coaching", "hybrid athlete blueprint", "split finder", "el mehdi kamal", "mehdi kamal",
   "unbreakables", "whatsapp", "check-ins", "nutrition", "training", "app", "dm", "workouts", "progressive overload",
   "private coaching", "online coaching", "1-on-1", "$24", "534k", "4+", "500+", "gumroad", "pdfs",
 ].sort((a, b) => b.length - a.length);

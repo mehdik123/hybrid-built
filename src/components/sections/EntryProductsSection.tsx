@@ -28,10 +28,10 @@ const EntryProductsSection = () => {
 
   const langChip =
     language === "en"
-      ? "Arabic and English"
+      ? "English and Darija"
       : language === "fr"
-        ? "Arabe et anglais"
-        : "عربي وإنجليزي";
+        ? "Anglais et darija"
+        : "بالإنجليزية وبالدارجة";
 
   return (
     <section
@@ -62,7 +62,7 @@ const EntryProductsSection = () => {
               style={{ aspectRatio: "724 / 1024", maxWidth: "min(100%, calc(460px * 724 / 1024))" }}
             >
               <Link
-                to="/hybrid-build"
+                to="/hybrid-athlete-blueprint"
                 aria-label={blueprint.title[language]}
                 className="group block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
               >
@@ -103,7 +103,7 @@ const EntryProductsSection = () => {
                 ) : null}
               </p>
               <div className="mt-auto pt-1">
-                <Link to="/hybrid-build" className="btn-secondary">
+                <Link to="/hybrid-athlete-blueprint" className="btn-secondary">
                   <span className="btn__label">
                     <span>{blueprint.cta[language]}</span>
                     <span aria-hidden="true">{blueprint.cta[language]}</span>

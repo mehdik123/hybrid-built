@@ -9,8 +9,7 @@ import { SmoothScrollProvider } from "@/providers/SmoothScrollProvider";
 import GlobalEffects from "@/components/GlobalEffects";
 import Coaching from "./pages/Coaching";
 
-const HybridBuild = lazy(() => import("./pages/HybridBuild"));
-const Products = lazy(() => import("./pages/Products"));
+const HybridAthleteBlueprint = lazy(() => import("./pages/HybridAthleteBlueprint"));
 const FreeToolPage = lazy(() => import("./pages/FreeToolPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -29,11 +28,14 @@ const App = () => (
               <Routes>
                 <Route path="/" element={<Coaching />} />
                 <Route path="/coaching" element={<Navigate to="/" replace />} />
-                <Route path="/hybrid-build" element={<HybridBuild />} />
+                <Route path="/hybrid-athlete-blueprint" element={<HybridAthleteBlueprint />} />
+                {/* Old product URL kept so DMs and stories still work */}
+                <Route path="/hybrid-build" element={<Navigate to="/hybrid-athlete-blueprint" replace />} />
                 <Route path="/home" element={<Navigate to="/" replace />} />
                 <Route path="/free-tool" element={<FreeToolPage />} />
                 <Route path="/split-finder" element={<FreeToolPage />} />
-                <Route path="/products" element={<Products />} />
+                {/* Product is on sale on the home page; /products was a "coming soon" gate */}
+                <Route path="/products" element={<Navigate to="/#products" replace />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

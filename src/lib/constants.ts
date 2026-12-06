@@ -6,7 +6,7 @@ export const IG_DM_URL = `https://ig.me/m/${IG_HANDLE}?text=${encodeURIComponent
 /** Instagram DM for the HYBRID digital program, not online coaching */
 export const IG_HYBRID_DM_URL = `https://ig.me/m/${IG_HANDLE}?text=${encodeURIComponent("HYBRID")}`;
 
-/** Gumroad product page — Hybrid Build */
+/** Gumroad product page for the Hybrid Athlete Blueprint */
 export const GUMROAD_HYBRID_URL = "https://mehdikamal7.gumroad.com/l/ukamgr";
 /** Opens Gumroad checkout overlay immediately (skips long product browse) */
 export const GUMROAD_HYBRID_CHECKOUT_URL = `${GUMROAD_HYBRID_URL}?wanted=true`;

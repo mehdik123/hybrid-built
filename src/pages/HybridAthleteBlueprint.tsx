@@ -1,4 +1,4 @@
-import { isolateLatin } from "@/lib/bidi";
+﻿import { isolateLatin } from "@/lib/bidi";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, MessageCircle } from "lucide-react";
@@ -19,7 +19,7 @@ const Footer = lazy(() => import("@/components/sections/Footer"));
 
 const hybrid = landing.products.items.find((p) => p.id === "blueprint")!;
 
-const HybridBuild = () => {
+const HybridAthleteBlueprint = () => {
   const { language, isRTL } = useLanguage();
   const [payMode, setPayMode] = useState<"card" | "transfer">("card");
   const heroRef = useRef<HTMLElement>(null);
@@ -43,7 +43,7 @@ const HybridBuild = () => {
   }, [language]);
 
   const labels = {
-    productName: "HYBRID BUILD",
+    productName: "HYBRID ATHLETE BLUEPRINT",
     subtitle: {
       en: "The 8 Week Hybrid Athlete Program",
       ar: isolateLatin("برنامج Hybrid Athlete لمدة 8 سيمانات"),
@@ -160,7 +160,7 @@ const HybridBuild = () => {
                     fetchPriority="high"
                   />
                   <figcaption className="px-2.5 py-2 font-editorial text-[10px] uppercase tracking-[0.16em] text-white/55 text-center border-t border-white/10">
-                    {language === "fr" ? "Arabe" : language === "ar" ? "العربية" : "Arabic"}
+                    {language === "fr" ? "Darija" : language === "ar" ? "الدارجة" : "Darija"}
                   </figcaption>
                 </figure>
                 <figure className="overflow-hidden border border-white/10 bg-[#0a0a0a]">
@@ -289,7 +289,7 @@ const HybridBuild = () => {
                 rel="noopener noreferrer"
                 className="btn-primary-cta w-full justify-center"
               >
-                {hybrid.cta[language]} · {hybrid.price[language]}
+                {hybrid.cta[language]} {hybrid.price[language]}
               </a>
             </div>
           ) : (
@@ -329,4 +329,4 @@ const HybridBuild = () => {
   );
 };
 
-export default HybridBuild;
+export default HybridAthleteBlueprint;

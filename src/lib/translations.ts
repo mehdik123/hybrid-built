@@ -125,6 +125,7 @@ const rawTranslations = {
       ar: "هنا كتحصل عليا فواتساب. برنامج مخصص. تعديل كل أسبوع.",
       fr: "Ici tu m'as sur WhatsApp. Plan sur mesure. Ajustements hebdo."
     },
+    // TO CONFIRM BY MEHDI: coaching pack length/price (packs are 600-2000 MAD, mostly 2 months)
     commitment: { en: "12 weeks. $600 total.", ar: "12 سيمانة. 600$ إجمالي.", fr: "12 semaines. 600$ total." },
     paymentPlans: { en: "Payment plans available. Limited spots so I can actually coach you.", ar: "خطط دفع متاحة. أماكن محدودة باش نتابعك مزيان.", fr: "Paiement échelonné. Places limitées pour un vrai suivi." },
     bonusesTitle: { en: "STACKED IN WHEN YOU START", ar: "داخل من نهار البداية", fr: "INCLUS DÈS LE DÉPART" },
@@ -147,7 +148,7 @@ const rawTranslations = {
     dmItem3: { en: "When you can start", ar: "متى تقدر تبدا", fr: "Quand tu peux commencer" },
     dmResponse: { en: "I reply to every message myself.", ar: "كنجاوب على كل ميساج براسي.", fr: "Je réponds à chaque message moi-même." },
     affordabilityMessage: { en: "Can't do 1-on-1 yet?", ar: "مازال ما تقدّش على 1-on-1؟", fr: "Pas encore prêt pour le 1-on-1 ?" },
-    checkProducts: { en: "Get the Hybrid Training Program", ar: "خود الـ Hybrid Training Program", fr: "Prendre le Hybrid Training Program" },
+    checkProducts: { en: "Get the Hybrid Athlete Blueprint", ar: "خود الـ Hybrid Athlete Blueprint", fr: "Prendre le Hybrid Athlete Blueprint" },
     affordabilityDesc: { en: "", ar: "", fr: "" },
     applyHeadline: { en: "Ready to stop guessing?", ar: "واجد توقف التخمين؟", fr: "Prêt à arrêter de deviner ?" },
   },
@@ -213,6 +214,7 @@ const rawTranslations = {
         }
       },
       {
+        // TO CONFIRM BY MEHDI: coaching timeline wording
         question: { en: "Can I see results in 12 weeks?", ar: "واش نشوف نتائج فـ 12 سيمانة؟", fr: "Résultats en 12 semaines ?" },
         answer: {
           en: "Yes, if you follow the plan. Miss weeks, miss results.",
@@ -239,45 +241,13 @@ const rawTranslations = {
     ]
   },
 
-  products: {
-    title1: { en: "PICK YOUR", ar: "اختار", fr: "CHOISIS" },
-    title2: { en: "SPEED", ar: "سرعتك", fr: "TON RYTHME" },
-    subtitle: { en: "Same system. Different levels of done for you.", ar: "نفس السيستيم. مستويات مختلفة من المساعدة.", fr: "Même système. Différents niveaux d'accompagnement." },
-    free: { en: "FREE", ar: "فابور", fr: "GRATUIT" },
-    freeTitle: { en: "HYBRID SPLIT IDENTIFIER", ar: "أداة تحديد الـ Split", fr: "IDENTIFICATEUR DE SPLIT" },
-    freeDescription: { en: "Tell it your days and goal. Get the split that fits. Takes minutes.", ar: "دخل أيامك وهدفك. لقى الـ Split المناسب. دقائق.", fr: "Dis tes jours et ton objectif. Reçois le split. En minutes." },
-    freeButton: { en: "Get Free Access", ar: "خودها فابور", fr: "Accès Gratuit" },
-    joinWaitlist: { en: "OPEN FREE TOOL", ar: "حل الأداة", fr: "OUVRIR L'OUTIL" },
-    comingSoon: { en: "COMING SOON", ar: "قريباً", fr: "BIENTÔT" },
-    paidTitle: { en: "HYBRID TRAINING PROGRAM", ar: "Hybrid Training Program", fr: "HYBRID TRAINING PROGRAM" },
-    paidDescription: { en: "8 weeks of training. 4 meal plans. Tracker. Pay once. Keep forever.", ar: "8 سيمانات تدريب. 4 بلانات ماكلة. تراكر. خلص مرة. بقا عندك.", fr: "8 semaines. 4 plans repas. Tracker. Paye une fois. À toi pour toujours." },
-    includes: { en: "What's inside:", ar: "شنو كاين:", fr: "Ce qu'il y a :" },
-    features: [
-      { en: "Hybrid guide: calisthenics x bodybuilding", ar: "دليل Hybrid: Calisthenics x Bodybuilding", fr: "Guide: calisthenics x musculation" },
-      { en: "8-week progressive program", ar: "برنامج 8 سيمانات تصاعدي", fr: "Programme progressif 8 semaines" },
-      { en: "4 meal plans by goal", ar: "4 أنظمة غذائية حسب الهدف", fr: "4 plans repas selon objectif" },
-      { en: "Rules I actually use", ar: "القواعد اللي كنخدم بيها", fr: "Les règles que j'utilise" },
-      { en: "Workout tracker included", ar: "تراكر التمارين داخل", fr: "Tracker inclus" }
-    ],
-    freeBullets: [
-      { en: "Split matched to your schedule", ar: "Split على حساب وقتك", fr: "Split selon ton emploi du temps" },
-      { en: "Starter hybrid routine", ar: "روتين Hybrid للبداية", fr: "Routine hybride de départ" },
-      { en: "Basic macro targets", ar: "أهداف ماكروز أساسية", fr: "Cibles macros de base" }
-    ],
-    freeProof: { en: "Real hybrid results", ar: "نتائج حقيقية", fr: "Vrais résultats hybrides" },
-    freeAccessNote: { en: "Instant access. No email required.", ar: "ولوج فوري. بلا إيميل.", fr: "Accès instantané. Sans email." },
-    paidButton: { en: "Get Hybrid Training via DM", ar: "خود الـ Hybrid Training عبر DM", fr: "Hybrid Training via DM" },
-    originalPrice: { en: "", ar: "", fr: "" },
-    limitedTime: { en: "INTRO PRICE", ar: "تمن أول", fr: "PRIX INTRO" },
-    discountText: { en: "INSTANT ACCESS", ar: "ولوج فوري", fr: "ACCÈS INSTANTANÉ" },
-  },
-
   finalCta: {
     title1: { en: "WANT THE", ar: "بغيتي", fr: "TU VEUX LE" },
     title2: { en: "RESULT?", ar: "النتيجة؟", fr: "RÉSULTAT ?" },
     line1: { en: "", ar: "", fr: "" },
     line2: { en: "", ar: "", fr: "" },
     line3: { en: "", ar: "", fr: "" },
+    // TO CONFIRM BY MEHDI: coaching timeline wording
     weeksFrom: { en: "In 12 weeks:", ar: "فـ 12 سيمانة:", fr: "Dans 12 semaines :" },
     benefits: [
       { en: "Leaner or heavier, your call", ar: "أخف أو أثقل، حسب هدفك", fr: "Plus sec ou plus lourd" },
@@ -364,11 +334,16 @@ const rawTranslations = {
     primaryNav: { en: "Primary", ar: "التنقل الرئيسي", fr: "Navigation principale" },
     // "الأسئلة" is the wording Mehdi already uses for FAQ in the header menu
     faqHeading: { en: "FAQ", ar: "الأسئلة", fr: "FAQ" },
-    coverAr: { en: "Hybrid Build cover, Arabic", ar: "غلاف Hybrid Build بالعربية", fr: "Couverture Hybrid Build, arabe" },
-    coverEn: { en: "Hybrid Build cover, English", ar: "غلاف Hybrid Build بالإنجليزية", fr: "Couverture Hybrid Build, anglais" },
-    payBank: { en: "BANK", ar: "بنك", fr: "BANQUE" },
-    payCash: { en: "CASH", ar: "كاش", fr: "ESPÈCES" },
-    payIntl: { en: "INTL", ar: "دولي", fr: "INTL" },
+    coverAr: {
+      en: "Hybrid Athlete Blueprint cover, Darija",
+      ar: "غلاف Hybrid Athlete Blueprint بالدارجة",
+      fr: "Couverture Hybrid Athlete Blueprint, darija",
+    },
+    coverEn: {
+      en: "Hybrid Athlete Blueprint cover, English",
+      ar: "غلاف Hybrid Athlete Blueprint بالإنجليزية",
+      fr: "Couverture Hybrid Athlete Blueprint, anglais",
+    },
     platesPerSide: { en: "Plates per side", ar: "الأقراص فكل جنب", fr: "Disques par côté" },
     barSleeve: { en: "Bar sleeve", ar: "طرف البار", fr: "Manchon de barre" },
     bar: { en: "Bar", ar: "البار", fr: "Barre" },
@@ -384,98 +359,6 @@ const rawTranslations = {
     successTitle: { en: "CHECK YOUR INBOX", ar: "شوف الإيميل", fr: "VÉRIFIE TA BOÎTE" },
     successDesc: { en: "Check your inbox. Your Hybrid Split Finder is coming.", ar: "شوف الإيميل. الـ Split Finder فالطريق.", fr: "Vérifie ta boîte. Le Split Finder arrive." },
     privacy: { en: "No spam. Unsubscribe anytime.", ar: "بلا spam. تقدر تلغي أي وقت.", fr: "Pas de spam. Désabo quand tu veux." },
-  },
-
-  paidProductModal: {
-    title: { en: "HYBRID TRAINING PROGRAM", ar: "Hybrid Training Program", fr: "HYBRID TRAINING PROGRAM" },
-    subtitle: { en: "The full hybrid system in one product. Pay once.", ar: "السيستيم Hybrid كامل فمنتوج واحد. خلص مرة.", fr: "Le système hybride complet. Paye une fois." },
-    oneTimePayment: { en: "ONE-TIME PAYMENT", ar: "خلص مرة وحدة", fr: "PAIEMENT UNIQUE" },
-    whatYouGet: { en: "WHAT YOU GET:", ar: "شنو غاتاخد:", fr: "CE QUE TU REÇOIS :" },
-    features: [
-      { en: "8-week progressive hybrid program", ar: "برنامج Hybrid 8 سيمانات", fr: "Programme hybride 8 semaines" },
-      { en: "4 meal plans by goal", ar: "4 أنظمة غذائية حسب الهدف", fr: "4 plans repas selon objectif" },
-      { en: "Workout tracker", ar: "تراكر التمارين", fr: "Tracker d'entraînement" },
-      { en: "Rules I use with clients", ar: "القواعد اللي كنخدم بيها مع العملاء", fr: "Règles que j'utilise avec mes clients" },
-      { en: "Exercise demos", ar: "فيديوهات التمارين", fr: "Démos d'exercices" },
-      { en: "Lifetime access. No subscription.", ar: "ولوج مدى الحياة. بلا اشتراك.", fr: "Accès à vie. Pas d'abonnement." }
-    ],
-    howToUse: { en: "HOW TO USE IT:", ar: "كيفاش تخدم بيه:", fr: "COMMENT L'UTILISER :" },
-    howToUseDesc: { en: "Follow the 8-week cycle. Pick the meal plan for your goal. Track every session. Update loads when the plan says so.", ar: "تبع دورة 8 سيمانات. اختار بلان الماكلة على حساب هدفك. سجّل كل حصة. زيد الأوزان ملي يقول البرنامج.", fr: "Suis le cycle 8 semaines. Choisis le plan repas selon ton objectif. Note chaque séance. Monte les charges quand le plan le dit." },
-    paymentMethodsTitle: { en: "PAYMENT METHODS:", ar: "طرق الدفع:", fr: "PAIEMENT :" },
-    methods: {
-      bank: { en: "Bank Transfer (CIH/Bank)", ar: "تحويل بنكي (CIH/Bank)", fr: "Virement bancaire" },
-      cash: { en: "Cash agencies (Wafacash, CashPlus)", ar: "وكالات الكاش (Wafacash, CashPlus)", fr: "Agences cash (Wafacash...)" },
-      intl: { en: "International (Western Union)", ar: "دولي (Western Union)", fr: "International (Western Union)" }
-    },
-    bankTransferTitle: { en: "Pay by bank transfer", ar: "خلص بالتحويل البنكي", fr: "Payer par virement bancaire" },
-    bankTransferDesc: {
-      en: "Can't pay by card? Message me on Instagram with HYBRID. I'll send you the bank-transfer details for the program.",
-      ar: "ماقدرتيش تخلص بالبطاقة؟ صيفط ليا HYBRID فـ Instagram ونصيفط ليك معلومات التحويل البنكي ديال البرنامج.",
-      fr: "Tu ne peux pas payer par carte ? Envoie-moi HYBRID sur Instagram et je t’enverrai les coordonnées bancaires du programme."
-    },
-    bankTransferCta: { en: "Message HYBRID for bank details", ar: "صيفط HYBRID لمعلومات التحويل", fr: "Envoyer HYBRID pour les coordonnées" },
-    howToBuy: { en: "3 STEPS:", ar: "3 خطوات:", fr: "3 ÉTAPES :" },
-    step1: { en: "Tap below to open Instagram", ar: "كليكي لتحت باش تحل انستغرام", fr: "Clique pour ouvrir Instagram" },
-    step2: { en: "Send the message 'HYBRID'", ar: "صيفط 'HYBRID'", fr: "Envoie 'HYBRID'" },
-    step3: { en: "I send payment details for your method", ar: "نصيفط ليك معلومات الخلاص", fr: "Je t'envoie les infos de paiement" },
-    step4: {
-      en: "Send me your receipt in DM. I'll send you the PDF and your personal access code.",
-      ar: "صيفط ليا الوصل فـ DM. غادي نصيفط ليك الـ PDF و رمز الدخول الشخصي ديالك.",
-      fr: "Envoie-moi ton reçu en DM. Je t’envoie le PDF et ton code d’accès personnel.",
-    },
-    dmButton: { en: "DM ME 'HYBRID'", ar: "صيفط ليا 'HYBRID'", fr: "DM MOI 'HYBRID'" },
-    dmLinkText: { en: "HYBRID", ar: "HYBRID", fr: "HYBRID" }
-  },
-
-  productTeaser: {
-    title: { en: "GO FASTER SOLO", ar: "سرّع بوحدك", fr: "AVANCE SEUL" },
-    subtitle: { en: "Same method. You run it without me.", ar: "نفس الطريقة. نتا اللي كتخدم بيها.", fr: "Même méthode. Tu l'appliques sans moi." },
-    cta: { en: "SEE THE PROGRAM", ar: "شوف البرنامج", fr: "VOIR LE PROGRAMME" },
-    blueprintTitle: { en: "Hybrid Training Program", ar: "Hybrid Training Program", fr: "Hybrid Training Program" },
-    blueprintDesc: { en: "Program + guide + tracker. DM for access.", ar: "برنامج + دليل + تراكر. DM للوصول.", fr: "Programme + guide + tracker. DM pour y accéder." },
-    freeTitle: { en: "Free Split Finder", ar: "مكتشف الـ Split", fr: "Trouveur de Split" },
-    freeDesc: { en: "Know your weekly split.", ar: "عرف الـ Split ديالك.", fr: "Trouve ton split hebdo." }
-  },
-
-  gateway: {
-    badge: { en: "UNBREAKABLES TEAM", ar: "UNBREAKABLES TEAM", fr: "UNBREAKABLES TEAM" },
-    title1: { en: "CHOOSE YOUR", ar: "اختار", fr: "CHOISIS" },
-    title2: { en: "PATH", ar: "مسارك", fr: "PARCOURS" },
-    subtitle: { en: "", ar: "", fr: "" },
-    coaching: {
-      title: { en: "1-on-1 Coaching", ar: "تدريب شخصي", fr: "Coaching 1-on-1" },
-      coverTag: { en: "1:1 COACHING", ar: "تدريب 1:1", fr: "COACHING 1:1" },
-      desc: {
-        en: "I build it. You execute. 12 weeks.",
-        ar: "أنا اللي نبني. نتا اللي تخدّم. 12 سيمانة.",
-        fr: "Je construis. Tu exécutes. 12 semaines."
-      },
-      cta: { en: "Apply Now", ar: "قدّم دابا", fr: "Postuler" },
-      tag: { en: "01", ar: "01", fr: "01" }
-    },
-    blueprint: {
-      title: { en: "Hybrid Training Program", ar: "Hybrid Training Program", fr: "Hybrid Training Program" },
-      coverTag: { en: "HYBRID PROGRAM", ar: "برنامج HYBRID", fr: "PROGRAMME HYBRID" },
-      desc: {
-        en: "Full system. Pay once. Keep forever.",
-        ar: "السيستيم كامل. خلص مرة. بقا عندك.",
-        fr: "Système complet. Paye une fois. À vie."
-      },
-      cta: { en: "Get the Program", ar: "خود البرنامج", fr: "Prendre le programme" },
-      tag: { en: "02", ar: "02", fr: "02" }
-    },
-    freeTool: {
-      title: { en: "Free Hybrid Tool", ar: "أداة مجانية", fr: "Outil Gratuit" },
-      coverTag: { en: "FREE TOOL", ar: "أداة مجانية", fr: "OUTIL GRATUIT" },
-      desc: {
-        en: "Split finder + 1RM. Zero cost.",
-        ar: "Split + 1RM. بلا فلوس.",
-        fr: "Split + 1RM. Gratuit."
-      },
-      cta: { en: "Start Free", ar: "بدا فابور", fr: "Commencer" },
-      tag: { en: "03", ar: "03", fr: "03" }
-    },
-    explore: { en: "Or see the full site", ar: "أو شوف الموقع كامل", fr: "Ou voir tout le site" }
   },
 
   freeToolPage: {

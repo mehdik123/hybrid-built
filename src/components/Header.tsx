@@ -36,7 +36,7 @@ const Header = ({ variant }: HeaderProps) => {
 
   const resolvedVariant: HeaderVariant =
     variant ??
-    (location.pathname === "/hybrid-build"
+    (location.pathname === "/hybrid-athlete-blueprint" || location.pathname === "/hybrid-build"
       ? "product"
       : location.pathname === "/" || location.pathname === "/coaching"
         ? "coaching"
@@ -128,14 +128,15 @@ const Header = ({ variant }: HeaderProps) => {
   const handleHashClick = (href: string) => {
     const onCoachingHome =
       location.pathname === "/" || location.pathname === "/coaching";
-    const onProduct = location.pathname === "/hybrid-build";
+    const onProduct =
+      location.pathname === "/hybrid-athlete-blueprint" || location.pathname === "/hybrid-build";
 
     if ((isCoachingPage && onCoachingHome) || (resolvedVariant === "product" && onProduct)) {
       scrollTo(href, { duration: 1.4 });
     } else if (isCoachingPage) {
       navigate("/" + href);
     } else if (resolvedVariant === "product") {
-      navigate("/hybrid-build" + href);
+      navigate("/hybrid-athlete-blueprint" + href);
     } else {
       navigate("/" + href);
     }
