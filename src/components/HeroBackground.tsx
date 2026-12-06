@@ -1,7 +1,7 @@
 import { useLanguage } from "@/contexts/AppContext";
 
 interface HeroBackgroundProps {
-  /** Slightly stronger overlay for text-heavy pages like the gateway */
+  /** Slightly stronger overlay for text-heavy pages */
   overlayStrength?: "default" | "strong";
 }
 
