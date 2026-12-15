@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { initMotionMode } from "@/lib/motionMode";
+import { bindAudioUnlock } from "@/lib/audioUnlock";
 import App from "./App.tsx";
 import "./index.css";
 
@@ -11,5 +12,6 @@ if (typeof window !== "undefined") {
 }
 
 initMotionMode();
+bindAudioUnlock();
 
 createRoot(document.getElementById("root")!).render(<App />);

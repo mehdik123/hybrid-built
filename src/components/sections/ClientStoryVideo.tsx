@@ -10,6 +10,7 @@ import { claimExclusiveMedia, observeInView } from "@/motion/inView";
 import { gsap, ScrollTrigger, prefersReducedMotion, registerGsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 import { PRELOAD_DONE_EVENT, imagesPreloaded } from "@/lib/preload";
+import { isAudioUnlocked, onAudioUnlocked } from "@/lib/audioUnlock";
 
 const VIDEO_SRC = ASSETS.testimonialVideo;
 const BACKDROP_SRC = "/testimonial-backdrop.webp";
@@ -101,23 +102,45 @@ const ClientStoryVideo = () => {
     };
   }, [reduced, isMobile]);
 
-  // Plays with sound straight away. Browsers only block sound when the visitor has not
-  // interacted with the page yet; in that case the video falls back to muted playback.
+  const unlockSoundRef = useRef<(() => void) | null>(null);
+
+  // Prefer sound. If the browser blocks unmuted autoplay (common on first phone visit),
+  // play muted for continuity, then unmute as soon as a real user gesture unlocks audio.
+  // Never put `muted` in JSX — a React re-render would force-mute the element again.
   const startPlayback = async () => {
     const video = videoRef.current;
     if (!video) return;
     claimExclusiveMedia("testimonial");
     video.playsInline = true;
-    video.muted = false;
-    try {
+    unlockSoundRef.current?.();
+    unlockSoundRef.current = null;
+
+    const playUnmuted = async () => {
+      video.muted = false;
       await video.play();
+    };
+
+    try {
+      await playUnmuted();
     } catch {
       video.muted = true;
       await video.play().catch(() => undefined);
+      unlockSoundRef.current = onAudioUnlocked(() => {
+        if (!fullRef.current || !videoRef.current) return;
+        const v = videoRef.current;
+        v.muted = false;
+        if (v.paused) void v.play().catch(() => undefined);
+      });
+      // If a gesture already happened (language pick, CTA, etc.), unmute now.
+      if (isAudioUnlocked()) {
+        video.muted = false;
+      }
     }
   };
 
   const stopPlayback = () => {
+    unlockSoundRef.current?.();
+    unlockSoundRef.current = null;
     videoRef.current?.pause();
     claimExclusiveMedia("hero");
   };
@@ -236,6 +259,7 @@ const ClientStoryVideo = () => {
     if (!video) return;
     if (video.paused) {
       claimExclusiveMedia("testimonial");
+      video.muted = false;
       void video.play().catch(() => undefined);
     } else video.pause();
   };
@@ -327,7 +351,6 @@ const ClientStoryVideo = () => {
             ref={videoRef}
             className="h-full w-full object-cover"
             poster={ASSETS.testimonialCover}
-            muted
             playsInline
             loop={false}
             src={VIDEO_SRC}
