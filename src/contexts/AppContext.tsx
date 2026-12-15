@@ -51,9 +51,16 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         // One guarded ScrollTrigger refresh after a language switch (line lengths, pins and positions
         // change). Not on first mount: lib/preload.ts owns the load-time refresh.
         if (!firstLanguageRun.current) {
-            window.setTimeout(() => {
+            const refresh = () => {
                 void import('@/lib/refreshScroll').then((m) => m.refreshScrollTriggers());
-            }, 80);
+            };
+            // Wait for fonts + two frames so SplitText / line lengths settle before ST refresh.
+            const kick = () => requestAnimationFrame(() => requestAnimationFrame(refresh));
+            if (document.fonts?.ready) {
+                void document.fonts.ready.then(kick).catch(kick);
+            } else {
+                window.setTimeout(kick, 80);
+            }
         }
         firstLanguageRun.current = false;
     }, [language, isRTL]);

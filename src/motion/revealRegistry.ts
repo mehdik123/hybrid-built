@@ -35,6 +35,12 @@ export const bindRevealSafetyNet = (getIsScrolling?: () => boolean) => {
         return;
       }
       completePassedReveals();
+      // Stop listening once every reveal has played.
+      if ([...handles].every((h) => h.played())) {
+        window.removeEventListener("scroll", onScroll);
+        if (stopTimer) window.clearTimeout(stopTimer);
+        stopTimer = null;
+      }
     }, 200);
   };
 

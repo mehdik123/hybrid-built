@@ -265,8 +265,8 @@ const StatementScene = () => {
           trigger: stage,
           pin: true,
           start: "top top",
-          end: mobile ? "+=85%" : "+=120%",
-          scrub: 0.8,
+          end: mobile ? "+=70%" : "+=120%",
+          scrub: mobile ? 1 : 0.85,
           anticipatePin: 1,
           invalidateOnRefresh: true,
           refreshPriority: 1,
@@ -279,21 +279,23 @@ const StatementScene = () => {
       tl.set(tiles, { x: (i) => L.slots[i].x, y: (i) => L.slots[i].y, scale: () => L.s, rotation: 0 }, 0);
       tl.set(portrait, { opacity: 0, scale: () => L.pScale }, 0);
 
-      // 0.10–0.40 shuffle
-      tl.to(
-        tiles,
-        {
-          x: (i) => L.slots[i].x + shuffle[i].fx * L.stageW,
-          y: (i) => L.slots[i].y + shuffle[i].fy * L.stageW,
-          rotation: (i) => shuffle[i].rotation,
-          scale: (i) => L.s * shuffle[i].scale,
-          duration: 0.3,
-          stagger: { each: 0.008, from: "random" },
-        },
-        0.1
-      );
+      if (!mobile) {
+        // Desktop: 0.10–0.40 shuffle
+        tl.to(
+          tiles,
+          {
+            x: (i) => L.slots[i].x + shuffle[i].fx * L.stageW,
+            y: (i) => L.slots[i].y + shuffle[i].fy * L.stageW,
+            rotation: (i) => shuffle[i].rotation,
+            scale: (i) => L.s * shuffle[i].scale,
+            duration: 0.3,
+            stagger: { each: 0.008, from: "random" },
+          },
+          0.1
+        );
+      }
 
-      // 0.40–0.58 gather into one deck
+      // Gather into one deck (mobile skips shuffle so fewer transform writes per scrub frame)
       tl.to(
         tiles,
         {
@@ -301,19 +303,19 @@ const StatementScene = () => {
           y: () => L.cy,
           scale: 1,
           rotation: (i) => gatherRot[i],
-          duration: 0.18,
+          duration: mobile ? 0.28 : 0.18,
           stagger: { each: 0.008, from: "edges" },
         },
-        0.4
+        mobile ? 0.12 : 0.4
       );
 
-      // 0.56–0.78 deck dissolves, photo grows from deck size
-      tl.to(tiles, { opacity: 0, duration: 0.2, stagger: { each: 0.008, from: "edges" } }, 0.56);
-      tl.to(portrait, { opacity: 1, scale: 1, duration: 0.22 }, 0.56);
+      // Deck dissolves, photo grows from deck size
+      tl.to(tiles, { opacity: 0, duration: 0.2, stagger: { each: 0.008, from: "edges" } }, mobile ? 0.42 : 0.56);
+      tl.to(portrait, { opacity: 1, scale: 1, duration: 0.22 }, mobile ? 0.42 : 0.56);
 
-      // 0.80 both lines of the statement appear together, in one beat
-      tl.to(lineWrap, { opacity: 1, duration: 0.07 }, 0.8);
-      tl.to({}, { duration: 0.03 }, 0.97);
+      // Both lines of the statement appear together, in one beat
+      tl.to(lineWrap, { opacity: 1, duration: 0.07 }, mobile ? 0.72 : 0.8);
+      tl.to({}, { duration: 0.03 }, mobile ? 0.94 : 0.97);
     }, stage);
 
     return () => {

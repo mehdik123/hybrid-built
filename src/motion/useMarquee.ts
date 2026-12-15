@@ -17,7 +17,7 @@ type MarqueeOpts = {
  */
 export const useMarquee = (ref: RefObject<HTMLElement | null>, opts: MarqueeOpts = {}) => {
   const { speed = 40 } = opts;
-  const { isRTL, language } = useLanguage();
+  const { isRTL } = useLanguage();
 
   useGSAP(
     () => {
@@ -62,6 +62,7 @@ export const useMarquee = (ref: RefObject<HTMLElement | null>, opts: MarqueeOpts
         tween.kill();
       };
     },
-    { scope: ref, dependencies: [speed, isRTL, language] }
+    // Text language can change without rebuilding the tween; RTL flips direction.
+    { scope: ref, dependencies: [speed, isRTL] }
   );
 };

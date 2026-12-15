@@ -818,8 +818,7 @@ html[data-stage="video"] .site-crosshair {
   }
 }
 
-/* Statement scene: promote layers only while the scene is pinned */
-.scene-pinned .scene-tile,
+/* Statement scene: promote only the portrait while pinned (tiles stay in the normal layer tree) */
 .scene-pinned .scene-portrait {
   will-change: transform;
 }

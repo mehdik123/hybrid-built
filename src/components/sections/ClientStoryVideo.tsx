@@ -155,26 +155,43 @@ const ClientStoryVideo = () => {
       else stopPlayback();
     };
 
+    // Hysteresis so play/pause is not toggled every scrub frame near the thresholds.
+    let holdArmed = false;
+    const syncHold = (p: number) => {
+      if (!holdArmed && p >= GROW_END && p <= SHRINK_START) {
+        holdArmed = true;
+        setFull(true);
+      } else if (holdArmed && (p < GROW_END - 0.04 || p > SHRINK_START + 0.04)) {
+        holdArmed = false;
+        setFull(false);
+      }
+    };
+
     const tl = gsap.timeline({
       defaults: { ease: "none" },
       scrollTrigger: {
         trigger: stage,
         pin: true,
         start: "top top",
-        end: "+=115%",
-        scrub: 0.6,
+        end: mobile ? "+=95%" : "+=115%",
+        scrub: 1,
         anticipatePin: 1,
         refreshPriority: 2,
         invalidateOnRefresh: true,
         onToggle: (self) => {
           wrap.style.willChange = self.isActive ? "transform" : "";
         },
-        onLeave: () => setFull(false),
-        onLeaveBack: () => setFull(false),
-      },
-      onUpdate: () => {
-        const p = tl.progress();
-        setFull(p >= GROW_END - 0.01 && p <= SHRINK_START + 0.01);
+        onUpdate: (self) => {
+          syncHold(self.progress);
+        },
+        onLeave: () => {
+          holdArmed = false;
+          setFull(false);
+        },
+        onLeaveBack: () => {
+          holdArmed = false;
+          setFull(false);
+        },
       },
     });
 

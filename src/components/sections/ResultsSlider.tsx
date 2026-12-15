@@ -57,7 +57,9 @@ const ResultsSlider = () => {
     if (!section || !scroller || !track) return;
     const cleanups: Array<() => void> = [];
 
-    if (prefersReducedMotion()) {
+    // Mobile + reduced: native horizontal scroll only. No GSAP ticker competing with touch scroll.
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    if (prefersReducedMotion() || mobile) {
       const card = () => track.querySelector<HTMLElement>("[data-card]");
       let last = -1;
       const onScroll = () => {
@@ -90,8 +92,7 @@ const ResultsSlider = () => {
     const cards = gsap.utils.toArray<HTMLElement>(track.querySelectorAll("[data-card]"));
     if (!cards.length) return;
 
-    const mobile = window.matchMedia("(max-width: 767px)").matches;
-    const speed = mobile ? 30 : 40;
+    const speed = 40;
     const state = { x: 0, ts: 1, dir: rtlRef.current ? -1 : 1 };
     let dragging = false;
     let hovering = false;
@@ -340,10 +341,11 @@ const ResultsSlider = () => {
   const nudge = (dir: number) => apiRef.current?.nudge(dir);
 
   const dragLabel = language === "ar" ? "اسحب" : language === "fr" ? "GLISSER" : "DRAG";
-  // One loop is ~15 cards wide (>= 6000px on desktop). Two copies keep every pair at least one loop
-  // apart; if a loop were ever shorter than 2x the viewport, a third copy keeps duplicates off screen.
-  const pairW = (isDesktopW() ? 200 : 118) * 2 + 2 + (isDesktopW() ? 16 : 12);
-  const copies = reduced ? 1 : pairW * PAIR_COUNT < 2 * window.innerWidth ? 3 : 2;
+  const desktop = isDesktopW();
+  // Mobile + reduced use native horizontal scroll (one copy). Desktop drift needs 2–3 loops.
+  const nativeScroll = reduced || !desktop;
+  const pairW = (desktop ? 200 : 118) * 2 + 2 + (desktop ? 16 : 12);
+  const copies = nativeScroll ? 1 : pairW * PAIR_COUNT < 2 * window.innerWidth ? 3 : 2;
   const items = Array.from({ length: copies }, (_, c) =>
     RESULTS_PAIR_ORDER.map((pairIndex, i) => ({ pairIndex, i, key: `${c}-${pairIndex}` }))
   ).flat();
@@ -396,13 +398,14 @@ const ResultsSlider = () => {
       <div
         ref={scrollerRef}
         dir="ltr"
+        data-lenis-prevent-wheel=""
         className={cn(
           "w-full",
-          reduced
+          nativeScroll
             ? "overflow-x-auto overscroll-x-contain scrollbar-none snap-x snap-mandatory"
             : "[contain:layout_paint]"
         )}
-        style={reduced ? { WebkitOverflowScrolling: "touch" } : undefined}
+        style={nativeScroll ? { WebkitOverflowScrolling: "touch" } : undefined}
       >
         <div
           ref={trackRef}
@@ -419,7 +422,7 @@ const ResultsSlider = () => {
                 beforeLabel={t.before[language]}
                 afterLabel={t.after[language]}
                 isRTL={isRTL}
-                reduced={reduced}
+                reduced={nativeScroll}
                 priority={i < 4}
               />
             );
@@ -519,7 +522,6 @@ const PhotoSlot = ({
   tone: "before" | "after";
   priority: boolean;
 }) => {
-  const [visible, setVisible] = useState(false);
   const [href, setHref] = useState(src);
   const [failed, setFailed] = useState(false);
 
@@ -535,18 +537,19 @@ const PhotoSlot = ({
             alt=""
             width={200}
             height={267}
-            className="absolute inset-0 h-full w-full object-cover object-top"
-            style={{ opacity: visible ? 1 : 0 }}
+            className="absolute inset-0 h-full w-full object-cover object-top opacity-0 transition-opacity duration-300 data-[ready=1]:opacity-100"
             loading={priority ? "eager" : "lazy"}
             {...({ fetchpriority: priority ? "high" : "auto" } as Record<string, string>)}
             decoding="async"
             draggable={false}
-            onLoad={() => setVisible(true)}
-            onError={() => {
+            onLoad={(e) => {
+              e.currentTarget.dataset.ready = "1";
+            }}
+            onError={(e) => {
               if (href !== fallback) setHref(fallback);
               else {
                 setFailed(true);
-                setVisible(true);
+                e.currentTarget.dataset.ready = "1";
               }
             }}
           />

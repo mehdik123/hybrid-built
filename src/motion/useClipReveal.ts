@@ -9,6 +9,10 @@ type ClipRevealOpts = {
   inner?: string;
 };
 
+/**
+ * Media reveal without animating clip-path (paint-heavy on large images).
+ * Parent keeps overflow:hidden + radius; inner media scales down into place.
+ */
 export const useClipReveal = (
   ref: RefObject<HTMLElement | null>,
   opts: ClipRevealOpts = {}
@@ -28,8 +32,7 @@ export const useClipReveal = (
     const media = el.querySelector(inner) as HTMLElement | null;
 
     if (prefersReducedMotion() || playedRef.current) {
-      gsap.set(el, { clipPath: `inset(0% 0 0 0 round ${radius}px)`, opacity: 1 });
-      if (media) gsap.set(media, { scale: 1 });
+      if (media) gsap.set(media, { scale: 1, yPercent: 0, clearProps: "willChange" });
       playedRef.current = true;
       return;
     }
@@ -39,24 +42,25 @@ export const useClipReveal = (
     let armed = false;
 
     const showFinal = () => {
-      gsap.set(el, { clipPath: `inset(0% 0 0 0 round ${radius}px)`, clearProps: "willChange" });
-      if (media) gsap.set(media, { scale: 1 });
+      if (media) gsap.set(media, { scale: 1, yPercent: 0, clearProps: "willChange,transform" });
       playedRef.current = true;
     };
 
     const play = () => {
       if (playedRef.current) return;
       playedRef.current = true;
-      tl = gsap.timeline();
-      tl.to(el, {
-        clipPath: `inset(0% 0 0 0 round ${radius}px)`,
+      if (!media) return;
+      tl = gsap.timeline({
+        onComplete: () => {
+          media.style.willChange = "";
+        },
+      });
+      tl.to(media, {
+        scale: 1,
+        yPercent: 0,
         duration,
         ease,
-        clearProps: "willChange",
       });
-      if (media) {
-        tl.to(media, { scale: 1, duration, ease }, 0);
-      }
     };
 
     // Opens while the block is still 25% below the fold; IO avoids synchronous reflow on mount.
@@ -73,11 +77,12 @@ export const useClipReveal = (
             io?.disconnect();
             return;
           }
-          gsap.set(el, {
-            clipPath: `inset(100% 0 0 0 round ${radius}px)`,
-            willChange: "clip-path",
-          });
-          if (media) gsap.set(media, { scale: 1.25, transformOrigin: "center center" });
+          el.style.overflow = "hidden";
+          el.style.borderRadius = `${radius}px`;
+          if (media) {
+            media.style.willChange = "transform";
+            gsap.set(media, { scale: 1.18, yPercent: 14, transformOrigin: "center center" });
+          }
           return;
         }
         if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight * 1.25) {

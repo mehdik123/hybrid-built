@@ -162,7 +162,9 @@ const HeroSection = () => {
     }, root);
 
     return () => ctx.revert();
-  }, [isRTL, language]);
+    // Entrance runs once via enteredRef. Rebuild scrub only when reading direction flips.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRTL]);
 
   const [lineA, lineB] = splitHeadline(t.headline[language]);
   const accent = t.accent[language];

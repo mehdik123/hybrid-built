@@ -65,7 +65,9 @@ export const createSmoothScroll = (): SmoothScrollHandle => {
     lenis.raf(time * 1000);
   };
   gsap.ticker.add(tickerFn);
-  gsap.ticker.lagSmoothing(0);
+  // Keep default lag smoothing so a long task / tab background does not dump one huge
+  // delta into Lenis + scrubbed ScrollTriggers on the next frame.
+  gsap.ticker.lagSmoothing(500, 33);
 
   const scrollTo: SmoothScrollHandle["scrollTo"] = (target, opts = {}) => {
     const {

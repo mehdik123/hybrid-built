@@ -90,17 +90,44 @@ export const preloadEverything = (lang: Lang) => {
   imagesStarted = true;
 
   let kicked = false;
+  let scrolling = false;
+  let scrollIdleTimer: number | null = null;
+  const markScrolling = () => {
+    scrolling = true;
+    document.body.dataset.scrolling = "1";
+    if (scrollIdleTimer != null) window.clearTimeout(scrollIdleTimer);
+    scrollIdleTimer = window.setTimeout(() => {
+      scrolling = false;
+      delete document.body.dataset.scrolling;
+    }, 150);
+  };
+  window.addEventListener("scroll", markScrolling, { passive: true });
+
   const run = async () => {
     if (kicked) return;
     kicked = true;
     window.removeEventListener("scroll", onInteract);
     window.removeEventListener("pointerdown", onInteract);
     const urls = imageUrls();
-    for (let i = 0; i < urls.length; i += BATCH) {
-      await Promise.all(urls.slice(i, i + BATCH).map(loadOne));
-      await yieldToMain(40);
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    const batch = mobile ? 2 : BATCH;
+    for (let i = 0; i < urls.length; i += batch) {
+      // Yield longer while the visitor is actively scrolling so decode does not fight Lenis/pins.
+      let waits = 0;
+      while (
+        waits < 8 &&
+        (scrolling || document.documentElement.classList.contains("lenis-scrolling"))
+      ) {
+        waits += 1;
+        await yieldToMain(120);
+      }
+      await Promise.all(urls.slice(i, i + batch).map(loadOne));
+      await yieldToMain(mobile ? 80 : 40);
     }
     imagesDone = true;
+    window.removeEventListener("scroll", markScrolling);
+    if (scrollIdleTimer != null) window.clearTimeout(scrollIdleTimer);
+    delete document.body.dataset.scrolling;
     window.dispatchEvent(new Event(PRELOAD_DONE_EVENT));
   };
 
