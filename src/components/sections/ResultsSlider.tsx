@@ -57,9 +57,7 @@ const ResultsSlider = () => {
     if (!section || !scroller || !track) return;
     const cleanups: Array<() => void> = [];
 
-    // Mobile + reduced: native horizontal scroll only. No GSAP ticker competing with touch scroll.
-    const mobile = window.matchMedia("(max-width: 767px)").matches;
-    if (prefersReducedMotion() || mobile) {
+    if (prefersReducedMotion()) {
       const card = () => track.querySelector<HTMLElement>("[data-card]");
       let last = -1;
       const onScroll = () => {
@@ -92,7 +90,8 @@ const ResultsSlider = () => {
     const cards = gsap.utils.toArray<HTMLElement>(track.querySelectorAll("[data-card]"));
     if (!cards.length) return;
 
-    const speed = 40;
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    const speed = mobile ? 30 : 40;
     const state = { x: 0, ts: 1, dir: rtlRef.current ? -1 : 1 };
     let dragging = false;
     let hovering = false;
@@ -341,11 +340,9 @@ const ResultsSlider = () => {
   const nudge = (dir: number) => apiRef.current?.nudge(dir);
 
   const dragLabel = language === "ar" ? "اسحب" : language === "fr" ? "GLISSER" : "DRAG";
-  const desktop = isDesktopW();
-  // Mobile + reduced use native horizontal scroll (one copy). Desktop drift needs 2–3 loops.
-  const nativeScroll = reduced || !desktop;
-  const pairW = (desktop ? 200 : 118) * 2 + 2 + (desktop ? 16 : 12);
-  const copies = nativeScroll ? 1 : pairW * PAIR_COUNT < 2 * window.innerWidth ? 3 : 2;
+  // One loop is ~15 cards wide. Two copies keep every pair at least one loop apart for the drift wrap.
+  const pairW = (isDesktopW() ? 200 : 118) * 2 + 2 + (isDesktopW() ? 16 : 12);
+  const copies = reduced ? 1 : pairW * PAIR_COUNT < 2 * window.innerWidth ? 3 : 2;
   const items = Array.from({ length: copies }, (_, c) =>
     RESULTS_PAIR_ORDER.map((pairIndex, i) => ({ pairIndex, i, key: `${c}-${pairIndex}` }))
   ).flat();
@@ -401,11 +398,11 @@ const ResultsSlider = () => {
         data-lenis-prevent-wheel=""
         className={cn(
           "w-full",
-          nativeScroll
+          reduced
             ? "overflow-x-auto overscroll-x-contain scrollbar-none snap-x snap-mandatory"
             : "[contain:layout_paint]"
         )}
-        style={nativeScroll ? { WebkitOverflowScrolling: "touch" } : undefined}
+        style={reduced ? { WebkitOverflowScrolling: "touch" } : undefined}
       >
         <div
           ref={trackRef}
@@ -422,7 +419,7 @@ const ResultsSlider = () => {
                 beforeLabel={t.before[language]}
                 afterLabel={t.after[language]}
                 isRTL={isRTL}
-                reduced={nativeScroll}
+                reduced={reduced}
                 priority={i < 4}
               />
             );
