@@ -5,14 +5,14 @@ import { cn } from "@/lib/utils";
 
 const STATS = [
   {
-    value: 534,
+    value: 529,
     decimals: 0,
     suffix: "K",
     label: { en: "INSTAGRAM", ar: "INSTAGRAM", fr: "INSTAGRAM" },
   },
   {
-    value: 267.7,
-    decimals: 1,
+    value: 265,
+    decimals: 0,
     suffix: "K",
     label: { en: "TIKTOK", ar: "TIKTOK", fr: "TIKTOK" },
   },

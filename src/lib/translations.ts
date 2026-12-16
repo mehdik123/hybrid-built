@@ -33,7 +33,7 @@ const rawTranslations = {
     stats: {
       clients: { en: "500+", ar: "500+", fr: "500+" },
       clientsLabel: { en: "CLIENTS COACHED", ar: "عميل تابعتهم", fr: "CLIENTS COACHÉS" },
-      followers: { en: "534K", ar: "534K", fr: "534K" },
+      followers: { en: "529K", ar: "529K", fr: "529K" },
       followersLabel: { en: "FOLLOWERS", ar: "متابع", fr: "ABONNÉS" },
       years: { en: "4+", ar: "4+", fr: "4+" },
       yearsLabel: { en: "YEARS COACHING", ar: "سنوات تدريب", fr: "ANS DE COACHING" },
@@ -51,9 +51,9 @@ const rawTranslations = {
     name: { en: "Mehdi", ar: "المهدي", fr: "Mehdi" },
     followers: { en: "followers", ar: "followers", fr: "abonnés" },
     description1: {
-      en: "4+ years coaching. 500+ clients. 534K on Instagram. Morocco-based. 100% natural.",
-      ar: "+4 سنين فـ coaching. +500 clients. +534K على Instagram. من المغرب. 100% natural.",
-      fr: "4+ ans de coaching. 500+ clients. 534K sur Instagram. Basé au Maroc. 100% naturel.",
+      en: "4+ years coaching. 500+ clients. 529K on Instagram. Morocco-based. 100% natural.",
+      ar: "+4 سنين فـ coaching. +500 clients. +529K على Instagram. من المغرب. 100% natural.",
+      fr: "4+ ans de coaching. 500+ clients. 529K sur Instagram. Basé au Maroc. 100% naturel.",
     },
     description2: {
       en: "Most guys stall because they copy random programs. I fix that. One plan. One coach. One outcome: a hybrid physique that looks strong and performs stronger.",

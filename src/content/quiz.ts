@@ -44,9 +44,9 @@ export const quizCopy = {
     fr: "Tes réponses",
   } as Localized,
   socialProof: {
-    en: "534K on Instagram",
-    ar: "534K فـ Instagram",
-    fr: "534K sur Instagram",
+    en: "529K on Instagram",
+    ar: "529K فـ Instagram",
+    fr: "529K sur Instagram",
   } as Localized,
 } as const;
 
