@@ -1,6 +1,6 @@
-/** Instagram — personal brand (@mehdikamal___) */
-export const IG_HANDLE = "mehdikamal___";
-export const IG_PROFILE_URL = `https://instagram.com/${IG_HANDLE}`;
+/** Instagram — coaching account */
+export const IG_HANDLE = "unbreakablesteam";
+export const IG_PROFILE_URL = `https://www.instagram.com/${IG_HANDLE}/`;
 /**
  * Official ig.me DM deep link (opens the thread in the Instagram app on phones).
  * Use ?ref= for tracking only — Instagram does not support a prefilled ?text= message,
