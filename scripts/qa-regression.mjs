@@ -103,7 +103,7 @@ for (const [w, h, m] of [[1440, 900, false], [390, 844, true]]) {
     }));
     return {
       price: /240\s*درهم/.test(text) && /\$24/.test(text),
-      proof: text.includes("4+ years coaching. 500+ clients. 534K on Instagram."),
+      proof: text.includes("4+ years coaching. 500+ clients. 529K on Instagram."),
       cardBg: cardEl ? getComputedStyle(cardEl).backgroundColor : null,
       covers,
       metaDomain: [...document.querySelectorAll("meta[content*='mehdikamal.com'], link[href*='mehdikamal.com']")].length,
@@ -112,7 +112,7 @@ for (const [w, h, m] of [[1440, 900, false], [390, 844, true]]) {
     };
   });
   log("price 240 درهم / $24 present", f.price);
-  log("'4+ years coaching. 500+ clients. 534K on Instagram.' present", f.proof);
+  log("'4+ years coaching. 500+ clients. 529K on Instagram.' present", f.proof);
   log("app card is crimson", f.cardBg === "rgb(232, 17, 45)", String(f.cardBg));
   for (const c of f.covers) log(`product cover not cropped ${c.src}`, Math.abs(c.box - c.w / c.h) < 0.04, `box=${c.box.toFixed(3)} native=${(c.w / c.h).toFixed(3)}`);
   log("meta tags use mehdikamal.com", f.metaDomain >= 4 && f.metaBad === 0, `tags=${f.metaDomain} bad=${f.metaBad} og=${f.ogImage}`);
