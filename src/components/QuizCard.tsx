@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLanguage } from "@/contexts/AppContext";
 import { useQuiz } from "@/contexts/QuizContext";
 import { quizCopy, quizSteps } from "@/content/quiz";
-import { IG_DM_URL, IG_PROFILE_URL } from "@/lib/constants";
+import { IG_DM_URL, IG_HANDLE, IG_PROFILE_URL } from "@/lib/constants";
 import PillButton from "@/components/PillButton";
 import { gsap, prefersReducedMotion } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,10 @@ const QuizCard = ({ className, compact, helper }: QuizCardProps) => {
     );
   }, [step, done]);
 
-  const applyHref = `${IG_DM_URL}${summaryParams ? `%0A${encodeURIComponent(summaryParams)}` : ""}`;
+  // Official ig.me supports ?ref= tracking only (not a prefilled message body).
+  const applyHref = summaryParams
+    ? `https://ig.me/m/${IG_HANDLE}?ref=${encodeURIComponent(`quiz_${summaryParams}`.slice(0, 200))}`
+    : IG_DM_URL;
   const readyHref = `${IG_PROFILE_URL}`;
 
   return (

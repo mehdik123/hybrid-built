@@ -7,6 +7,7 @@ import {
   useTransform,
 } from "framer-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { isInstagramDmHref, openInstagramDm } from "@/lib/openInstagramDm";
 
 interface MagneticCTAProps {
   href: string;
@@ -23,6 +24,7 @@ const MagneticCTA = ({
   external = true,
   onClick,
 }: MagneticCTAProps) => {
+  const igDm = isInstagramDmHref(href);
   const reduced = useReducedMotion();
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -76,8 +78,8 @@ const MagneticCTA = ({
   return (
     <motion.a
       href={href}
-      target={external ? "_blank" : undefined}
-      rel={external ? "noopener noreferrer" : undefined}
+      target={igDm || !external ? undefined : "_blank"}
+      rel={igDm || !external ? undefined : "noopener noreferrer"}
       className={`${className} magnetic-btn relative isolate overflow-hidden [transform-style:preserve-3d]`}
       style={
         live
@@ -92,7 +94,10 @@ const MagneticCTA = ({
       }
       onMouseMove={onMove}
       onMouseLeave={onLeave}
-      onClick={onClick}
+      onClick={(e) => {
+        if (igDm) openInstagramDm(href, e.nativeEvent);
+        onClick?.();
+      }}
       whileHover={live ? { scale: 1.03 } : undefined}
       whileTap={{ scale: 0.97 }}
       transition={{ type: "spring", stiffness: 340, damping: 22 }}

@@ -13,6 +13,7 @@ import {
   GUMROAD_HYBRID_CHECKOUT_URL,
   IG_HYBRID_TRANSFER_DM_URL,
 } from "@/lib/constants";
+import { openInstagramDm } from "@/lib/openInstagramDm";
 import { getGsap, prefersReducedMotion } from "@/lib/gsap";
 
 const Footer = lazy(() => import("@/components/sections/Footer"));
@@ -297,9 +298,8 @@ const HybridAthleteBlueprint = () => {
               <p className="font-editorial text-sm text-white/45 mb-4">{labels.transferHint}</p>
               <a
                 href={IG_HYBRID_TRANSFER_DM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="btn-primary-cta w-full justify-center gap-2"
+                onClick={(e) => openInstagramDm(IG_HYBRID_TRANSFER_DM_URL, e.nativeEvent)}
               >
                 <MessageCircle className="w-4 h-4" />
                 {labels.dmTransfer}

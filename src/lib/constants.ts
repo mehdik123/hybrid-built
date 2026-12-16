@@ -1,10 +1,14 @@
-/** Instagram — personal brand */
+/** Instagram — personal brand (@mehdikamal___) */
 export const IG_HANDLE = "mehdikamal___";
 export const IG_PROFILE_URL = `https://instagram.com/${IG_HANDLE}`;
-export const IG_DM_MESSAGE = "Apply for coaching";
-export const IG_DM_URL = `https://ig.me/m/${IG_HANDLE}?text=${encodeURIComponent(IG_DM_MESSAGE)}`;
+/**
+ * Official ig.me DM deep link (opens the thread in the Instagram app on phones).
+ * Use ?ref= for tracking only — Instagram does not support a prefilled ?text= message,
+ * and that unofficial param often breaks the app handoff into a web Google login.
+ */
+export const IG_DM_URL = `https://ig.me/m/${IG_HANDLE}?ref=apply`;
 /** Instagram DM for the HYBRID digital program, not online coaching */
-export const IG_HYBRID_DM_URL = `https://ig.me/m/${IG_HANDLE}?text=${encodeURIComponent("HYBRID")}`;
+export const IG_HYBRID_DM_URL = `https://ig.me/m/${IG_HANDLE}?ref=hybrid`;
 
 /** Gumroad product page for the Hybrid Athlete Blueprint */
 export const GUMROAD_HYBRID_URL = "https://mehdikamal7.gumroad.com/l/ukamgr";
@@ -15,8 +19,7 @@ export const GUMROAD_HYBRID_CHECKOUT_URL = `${GUMROAD_HYBRID_URL}?wanted=true`;
 export const SPLIT_FINDER_URL = "https://gainz-frequency-finder.lovable.app";
 
 /** Bank transfer: contact first — RIB is sent privately, never shown on site */
-export const IG_HYBRID_TRANSFER_DM = `HYBRID: I want to pay by bank transfer`;
-export const IG_HYBRID_TRANSFER_DM_URL = `https://ig.me/m/${IG_HANDLE}?text=${encodeURIComponent(IG_HYBRID_TRANSFER_DM)}`;
+export const IG_HYBRID_TRANSFER_DM_URL = `https://ig.me/m/${IG_HANDLE}?ref=hybrid_transfer`;
 
 export const CTA_PRIMARY_EN = "Apply for coaching";
 export const CTA_FRICTION_EN = "I review every application myself.";

@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { gsap, prefersReducedMotion } from "@/lib/gsap";
 import { useLanguage } from "@/contexts/AppContext";
 import { cn } from "@/lib/utils";
+import { isInstagramDmHref, openInstagramDm } from "@/lib/openInstagramDm";
 
 /** One primary (crimson) and one secondary (outline) button for the whole site. */
 type ButtonVariant = "primary" | "secondary";
@@ -123,10 +124,26 @@ const PillButton = forwardRef<HTMLAnchorElement | HTMLButtonElement, PillButtonP
         magnetic: _m,
         className: _c,
         children: _ch,
+        onClick,
+        target,
+        rel,
         ...anchorRest
       } = props as PillAsLink;
+      const igDm = isInstagramDmHref(href);
       return (
-        <a ref={setRefs as never} href={href} className={classes} {...anchorRest}>
+        <a
+          ref={setRefs as never}
+          href={href}
+          className={classes}
+          // ig.me must not open in a new web tab — that forces Instagram Web / Google login.
+          target={igDm ? undefined : target}
+          rel={igDm ? undefined : rel}
+          onClick={(e) => {
+            if (igDm) openInstagramDm(href, e.nativeEvent);
+            onClick?.(e);
+          }}
+          {...anchorRest}
+        >
           {content}
         </a>
       );
