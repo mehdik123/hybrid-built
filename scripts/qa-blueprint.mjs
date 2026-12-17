@@ -23,7 +23,8 @@ const checkRedirect = async (from, expectPath) => {
   await page.close();
 };
 
-await checkRedirect("/hybrid-build", "/hybrid-athlete-blueprint");
+await checkRedirect("/hybrid-build", "/");
+await checkRedirect("/hybrid-athlete-blueprint", "/");
 await checkRedirect("/products", "/");
 
 for (const lang of ["en", "fr", "ar"]) {
@@ -63,27 +64,24 @@ for (const lang of ["en", "fr", "ar"]) {
     if (!homeOk) failed = true;
     await page.screenshot({ path: `${OUT}/products-${lang}-${vp.name}.png`, fullPage: false });
 
-    // Product page
-    await page.goto(BASE + "/hybrid-athlete-blueprint", { waitUntil: "load", timeout: 120000 });
-    await page.waitForTimeout(2000);
-    const pageFacts = await page.evaluate(() => {
-      const text = document.body.innerText.replace(/\s+/g, " ");
-      const h1 = document.querySelector("h1")?.textContent?.trim() || "";
+    // Coming soon popup from the product card, no product page
+    await page.evaluate(() => document.querySelector("#products button.btn-secondary")?.click());
+    await page.waitForTimeout(400);
+    const popup = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"][aria-labelledby="coming-soon-title"]');
       return {
-        h1,
-        hasOld: /HYBRID BUILD(?!.*BLUEPRINT)|meal plan|بلانات|Keep forever|Workout tracker|تراكر التمارين|DM for access/i.test(text),
-        hasBullet8: /8 weeks|8 semaines|8 سيمانات/i.test(text),
-        hasGuide47: /47-page|47 pages|47 صفحة/i.test(text),
-        hasDarija: /Darija|darija|الدارجة/i.test(text),
+        open: Boolean(dialog),
+        text: (dialog?.innerText || "").replace(/\s+/g, " "),
+        url: location.pathname,
       };
     });
-    const pageOk = pageFacts.h1.includes("HYBRID ATHLETE BLUEPRINT") && !pageFacts.hasOld && pageFacts.hasBullet8;
+    const popupOk = popup.open && popup.url === "/" && /coming soon|bientôt|قريب/i.test(popup.text);
     console.log(
-      pageOk
-        ? `PASS product page ${lang} ${vp.name}`
-        : `FAIL product page ${lang} ${vp.name} ${JSON.stringify(pageFacts)}`
+      popupOk
+        ? `PASS coming soon popup ${lang} ${vp.name}`
+        : `FAIL coming soon popup ${lang} ${vp.name} ${JSON.stringify(popup)}`
     );
-    if (!pageOk) failed = true;
+    if (!popupOk) failed = true;
     await page.screenshot({ path: `${OUT}/blueprint-${lang}-${vp.name}.png`, fullPage: false });
     await ctx.close();
   }

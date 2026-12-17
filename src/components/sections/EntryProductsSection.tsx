@@ -1,14 +1,15 @@
 import { isolateLatin } from "@/lib/bidi";
 import { useRef, type RefObject } from "react";
-import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { useLanguage } from "@/contexts/AppContext";
 import { landing } from "@/content/coachingLanding";
 import PillButton from "@/components/PillButton";
+import ComingSoonModal from "@/components/ComingSoonModal";
 import { useFadeUp } from "@/motion/useFadeUp";
 import { useClipReveal } from "@/motion/useClipReveal";
 import { useLineReveal } from "@/motion/useLineReveal";
 import { IG_DM_URL, SPLIT_FINDER_URL } from "@/lib/constants";
+import { openComingSoon } from "@/lib/comingSoon";
 import { cn } from "@/lib/utils";
 
 const EntryProductsSection = () => {
@@ -61,9 +62,10 @@ const EntryProductsSection = () => {
               className="mx-auto w-full overflow-hidden rounded-[16px] bg-ink max-h-[460px]"
               style={{ aspectRatio: "724 / 1024", maxWidth: "min(100%, calc(460px * 724 / 1024))" }}
             >
-              <Link
-                to="/hybrid-athlete-blueprint"
+              <button
+                type="button"
                 aria-label={blueprint.title[language]}
+                onClick={openComingSoon}
                 className="group block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
               >
                 <img
@@ -76,7 +78,7 @@ const EntryProductsSection = () => {
                   loading="lazy"
                   decoding="async"
                 />
-              </Link>
+              </button>
             </div>
             <div className={cn("pt-4 flex flex-col flex-1 gap-2.5 relative", isRTL && "text-right")}>
               <h3 className="font-display text-[20px] md:text-[24px] tracking-[0.04em] uppercase text-ink">
@@ -103,7 +105,7 @@ const EntryProductsSection = () => {
                 ) : null}
               </p>
               <div className="mt-auto pt-1">
-                <Link to="/hybrid-athlete-blueprint" className="btn-secondary">
+                <button type="button" onClick={openComingSoon} className="btn-secondary">
                   <span className="btn__label">
                     <span>{blueprint.cta[language]}</span>
                     <span aria-hidden="true">{blueprint.cta[language]}</span>
@@ -111,7 +113,7 @@ const EntryProductsSection = () => {
                   <span className="btn__arrow" aria-hidden>
                     <ArrowRight style={isRTL ? { transform: "scaleX(-1)" } : undefined} />
                   </span>
-                </Link>
+                </button>
               </div>
             </div>
           </article>
@@ -179,6 +181,7 @@ const EntryProductsSection = () => {
           />
         </div>
       </div>
+      <ComingSoonModal />
     </section>
   );
 };

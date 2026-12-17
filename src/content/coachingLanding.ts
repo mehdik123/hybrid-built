@@ -345,9 +345,9 @@ const rawLanding = {
           fr: "Achat unique",
         },
         cta: {
-          en: "See the program",
-          ar: "شوف البرنامج",
-          fr: "Voir le programme",
+          en: "Coming soon",
+          ar: "قريباً",
+          fr: "Bientôt",
         },
         details: {
           en: "A self-guided hybrid program, in English and Darija. Pick a 3, 4 or 5-day split, follow every session in the app with video demos, and log your sets. The app sets next week's weights and reps for you. The 47-page guide covers technique, effort, cardio, deloads, progress tracking, and how to set your calories and macros and build your own meals.",
